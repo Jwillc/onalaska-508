@@ -1,6 +1,6 @@
 // The lot itself: real ground heights, the county's lot lines, State Route 508, the marsh, the two-track and the trails.
 import * as THREE from 'three';
-import { LAND, U, v3, clamp, mix, smooth, noise2, fbm2, patch } from './core.js';
+import { LITE, rough, LAND, U, v3, clamp, mix, smooth, noise2, fbm2, patch } from './core.js';
 import { TEX } from './textures.js';
 import { NEAR, FAR } from './terrain.js';
 
@@ -160,7 +160,7 @@ export function drawCover() {
 export function coverAt(x, z) { if (Math.abs(x) >= WIDE - 4 || Math.abs(z) >= WIDE - 4) return [0, 0, 0]; const o = ((px(z) | 0) * CV + (px(x) | 0)) * 4; return [cover[o] / 255, cover[o + 1] / 255, cover[o + 2] / 255]; }
 
 export function groundMaterial() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: .6 }), t = (n) => ({ value: n });
+  const m = rough({ roughness: 1, metalness: 0, envMapIntensity: .6 }), t = (n) => ({ value: n });
   return patch(m, {
     uniforms: { tL: t(TEX.litter.map), tLn: t(TEX.litter.normalMap), tG: t(TEX.gravel.map), tGn: t(TEX.gravel.normalMap), tT: t(TEX.turf.map), tTn: t(TEX.turf.normalMap), tC: t(drawCover()) },
     fragPars: 'uniform sampler2D tL,tLn,tG,tGn,tT,tTn,tC; float gRough=1.; vec3 gN=vec3(0.); float gPud=0.;',
@@ -209,6 +209,7 @@ export function groundMaterial() {
         vec3 hay=mix(vec3(.185,.15,.055),vec3(.085,.12,.028),smoothstep(.35,.7,fbm(p*.011+2.)))*(.8+.4*n1);
         wood=mix(wood,hay,cv.r*inW); wood=mix(wood,mix(vec3(.075,.12,.04),vec3(.17,.14,.09),smoothstep(.45,.7,fbm(p*.02))),cv.g*inW); wood=mix(wood,vec3(.13,.13,.13),smoothstep(.35,.8,cv.b)*inW*smoothstep(${LAND}.,${LAND + 60}.,max(abs(p.x),abs(p.y))));
         c=mix(c,wood,dw); }
+      ${LITE ? 'c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.84)*.96+.007;' : ''}
       diffuseColor.rgb=c;`,
     rough: 'roughnessFactor=gRough;', norm: 'normal=normalize(normal+(viewMatrix*vec4(gN,0.)).xyz);',
   });

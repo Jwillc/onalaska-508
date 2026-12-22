@@ -103,19 +103,36 @@ export class Undergrowth {
     add('cone', cone(), patch(new THREE.MeshLambertMaterial({ color: 0x7a5232, vertexColors: true }), { inst: 1, vert: shrink(16) }), 16, 60, 2000, false, (x, z, r) => { const f = G(x, z); return Math.min(f.tr, f.la) < 1.5 && f.hw > 12 && f.ms < -2 && r() < .55 ? [.7 + r() * .5, r()] : null; });
     add('mush', mushrooms(), patch(new THREE.MeshLambertMaterial({ color: 0xb8956a, vertexColors: true, side: THREE.DoubleSide }), { inst: 1, vert: shrink(24) }), 24, 5, 300, false, (x, z, r) => { const f = G(x, z); return f.c < .1 && f.la > 3 && f.tr > 1.6 && f.ms < -4 && f.hw > 14 && !blocked(x, z, .5) && r() < .1 ? [.8 + r() * .8, r()] : null; });
   }
-  reset() { for (const t of this.types) t.cache.clear(); this.last = ''; }
+  reset() { for (const t of this.types) t.cache.clear(); this.last = this.at = ''; this.whole = true; }
+  /** grow the cells around the player a few at a time, nearest first and behind them too, so nothing has to be grown in one go */
+  fill(E, ms) {
+    const C = this.C, at = Math.floor(E.x / 4) + ',' + Math.floor(E.z / 4);
+    if (at !== this.at) {
+      this.at = at; const q = this.queue = [];
+      for (const t of this.types) {
+        const r = t.R + 14, n = Math.ceil(r / C), ci = Math.floor(E.x / C), cj = Math.floor(E.z / C);
+        for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) { const d = Math.hypot((i + .5) * C - E.x, (j + .5) * C - E.z); if (d < r && !t.cache.has(i + ',' + j)) q.push([d - t.R, t, i, j]); }
+        if (t.cache.size > 900) for (const k of t.cache.keys()) { const [i, j] = k.split(','); if (Math.hypot((+i + .5) * C - E.x, (+j + .5) * C - E.z) > r + 40) t.cache.delete(k); }
+      }
+      q.sort((a, b) => b[0] - a[0]);
+    }
+    if (!this.queue.length) return; const end = performance.now() + ms;
+    do { const [d, t, i, j] = this.queue.pop(); if (this.cell(t, i, j).n && d < 7) this.fresh = true; } while (this.queue.length && performance.now() < end);
+  }
   cell(t, i, j) {
     const key = i + ',' + j; let c = t.cache.get(key); if (c) return c;
     const r = rng((i + 500) * 7919 + (j + 500) * 104729 + t.name.length * 31 + t.per), a = [], b = [], C = this.C;
     for (let k = 0; k < t.per; k++) { const x = (i + r()) * C, z = (j + r()) * C; if (Math.abs(x) > LAND - 1 || Math.abs(z) > LAND - 1) continue; const q = t.place(x, z, r); if (!q) continue; const near = t.name === 'cone' || t.name === 'grass' || t.name === 'mush'; a.push(x, (near && Math.abs(sample(F.lat, x, z)) < 5 ? height(x, z) : heightFast(x, z)) - (t.name === 'stone' ? q[0] * .2 : .01), z, q[0]); b.push(r() * 6.28, q[1], 1, q[2] || 0); }
-    c = { a: new Float32Array(a), b: new Float32Array(b), n: a.length / 4 }; if (t.cache.size > 900) t.cache.clear(); t.cache.set(key, c); return c;
+    c = { a: new Float32Array(a), b: new Float32Array(b), n: a.length / 4 }; t.cache.set(key, c); return c;
   }
   update(cam, force) {
-    const E = cam.position, d = v3(); cam.getWorldDirection(d); this.hide = E.y - heightFast(E.x, E.z) > 42; const key = [this.hide, Math.round(E.x / 2), Math.round(E.z / 2), Math.round(Math.atan2(d.z, d.x) * 9)].join(); if (key === this.last && !force) return; this.last = key;
+    const E = cam.position, d = v3(); cam.getWorldDirection(d); this.hide = E.y - heightFast(E.x, E.z) > 42; const key = [this.hide, Math.round(E.x / 2), Math.round(E.z / 2), Math.round(Math.atan2(d.z, d.x) * 9)].join(); 
+    if (E.y - heightFast(E.x, E.z) < 90) { const jump = force || this.whole || !this.was || this.was.distanceTo(E) > 14; if (jump) this.at = ''; this.fill(E, jump ? 1e9 : LITE ? 1.2 : 2); this.whole = false; (this.was ||= v3()).copy(E); }
+    if (key === this.last && !force && !this.fresh) return; this.last = key; this.fresh = false;
     const l = Math.hypot(d.x, d.z) || 1, fx = d.x / l, fz = d.z / l, C = this.C, steep = Math.abs(d.y) > .7;
     for (const t of this.types) {
       t.h.clear(); if (this.hide) { t.h.done(); continue; } const R = Math.ceil(t.R / C), ci = Math.floor(E.x / C), cj = Math.floor(E.z / C);
-      for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) { const dx = (i + .5) * C - E.x, dz = (j + .5) * C - E.z, q = Math.hypot(dx, dz); if (q > t.R + 6) continue; if (q > 15 && !steep && (dx * fx + dz * fz) / q < .42 - 8 / q) continue; const c = this.cell(t, i, j); if (c.n) t.h.addMany(c, c.n); }
+      for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) { const dx = (i + .5) * C - E.x, dz = (j + .5) * C - E.z, q = Math.hypot(dx, dz); if (q > t.R + 6) continue; if (q > 15 && !steep && (dx * fx + dz * fz) / q < .42 - 8 / q) continue; const c = t.cache.get(i + ',' + j); if (c && c.n) t.h.addMany(c, c.n); }
       t.h.done();
     }
   }

@@ -85,10 +85,12 @@ export class Sky {
     U.uFog.value.set(mix(mix(.00030, .0095, this.mist), .0060, r), mix(mix(34, 7, this.mist), 60, r), 6); U.uSunC.value.multiplyScalar(1);
     this.mt.material.uniforms.uHemi.value.set(...amb); this.mt.material.uniforms.uHaze.value = clamp(mix(.62, .9, this.mist)) + r * 2.2;
     this.el = el; this.night = night; this.dark = smooth(4, -4, el);
+    // phones redraw the shadows only when they have something new to show: a few steps walked, or the sun has moved
+    if (LITE) { if (!this.sAt || this.sAt.distanceTo(eye) > 5 || this.sKey.dot(key) < .99999) { this.sAt = eye.clone(); this.sKey = key.clone(); this.stale = true; } eye = this.sAt; }
     // shadow box follows the player in whole texels so edges do not crawl
     const S = this.sun.shadow.camera, tx = (S.right - S.left) / this.sun.shadow.mapSize.x, L = key.clone(), rt = v3().crossVectors(v3(0, 1, 0), L).normalize(), up = v3().crossVectors(L, rt), c = eye.clone(), u = Math.round(c.dot(rt) / tx) * tx, w = Math.round(c.dot(up) / tx) * tx, q = c.dot(L);
     c.set(0, 0, 0).addScaledVector(rt, u).addScaledVector(up, w).addScaledVector(L, q); this.sun.target.position.copy(c); this.sun.position.copy(c).addScaledVector(L, 160); this.sun.target.updateMatrixWorld();
-    const ek = Math.round(this.hour * 8) + '|' + Math.round(r * 6);
+    const ek = Math.round(this.hour * (LITE ? 1 : 8)) + '|' + Math.round(r * 6);
     if (ek !== this.envKey && performance.now() - (this.envT || -1e9) > 350) { this.envKey = ek; this.envT = performance.now(); this.ring.material.color.setRGB(amb[0] * .03, amb[1] * .045, amb[2] * .03); const old = this.rt; this.rt = this.pm.fromScene(this.env, 0, .1, 200); this.scene.environment = this.rt.texture; if (old) old.dispose(); }
   }
 }

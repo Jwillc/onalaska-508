@@ -1,7 +1,7 @@
 // The forest. Each kind of tree is grown from rules at two levels of detail, and photographed once
 // so that distant trees can be flat pictures.
 import * as THREE from 'three';
-import { LITE, U, LAND, v3, clamp, mix, smooth, rng, hash2, noise2, fbm2, patch, Herd } from './core.js';
+import { LITE, rough, U, LAND, v3, clamp, mix, smooth, rng, hash2, noise2, fbm2, patch, Herd } from './core.js';
 import { TEX } from './textures.js';
 import { F, MARSH, HOUSE, polyDist, base, heightFast, sample, leafy, coverAt, state } from './land.js';
 
@@ -95,7 +95,7 @@ const NAMES = Object.keys(KINDS), CW = LITE ? 256 : 512, CH = CW * 2, COLS = 6, 
 
 function materials() {
   const W = {}, L = {};
-  for (const k of ['fir', 'cedar', 'alder']) W[k] = patch(new THREE.MeshStandardMaterial({ map: TEX[k].map, normalMap: TEX[k].normalMap, vertexColors: true, roughness: .95, envMapIntensity: .5 }), {
+  for (const k of ['fir', 'cedar', 'alder']) W[k] = patch(rough({ map: TEX[k].map, normalMap: TEX[k].normalMap, vertexColors: true, roughness: .95, envMapIntensity: .5 }), {
     inst: 1, sway: .00016, fade: 1,
     frag: /* glsl */`float hh=vWPos.y-land1(vWPos.xz).y; float mo=smoothstep(.42,.72,fbm(vWPos.xz*3.+vWPos.y*1.3)+(${k === 'alder' ? '.16' : '-.1'})-hh*.03+max(0.,1.-hh)*.25);
       diffuseColor.rgb*=.8+.4*vI.y; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.12,.03)*(.6+.8*vnoise(vWPos.xy*30.+vWPos.z*30.)),mo*.9); diffuseColor.rgb*=1.-uWet*.35;`,

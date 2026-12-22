@@ -15,7 +15,7 @@ export class Puffs {
   }
 }
 export function flames(scene, at) {
-  const g = new THREE.Group(), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, k: { value: 0 } }, vertexShader: 'varying vec2 u; varying float s; void main(){ u=uv; vec4 c=modelMatrix*vec4(0.,position.y,0.,1.); s=modelMatrix[3].x*7.+modelMatrix[3].z*3.; vec4 v=viewMatrix*c; v.x+=position.x; gl_Position=projectionMatrix*v; }',
+  const g = new THREE.Group(), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uN: U.uN, k: { value: 0 } }, vertexShader: 'varying vec2 u; varying float s; void main(){ u=uv; vec4 c=modelMatrix*vec4(0.,position.y,0.,1.); s=modelMatrix[3].x*7.+modelMatrix[3].z*3.; vec4 v=viewMatrix*c; v.x+=position.x; gl_Position=projectionMatrix*v; }',
     fragmentShader: GLSL_NOISE + 'varying vec2 u; varying float s; uniform float uTime,k; void main(){ vec2 p=vec2(u.x*2.-1.,u.y); float n=fbm(vec2(p.x*2.2+s,p.y*2.2-uTime*1.9)); p.x+=(n-.5)*.9*p.y; float w=(1.-p.y)*.75*smoothstep(-.02,.16,p.y); float f=smoothstep(w,w*.15,abs(p.x))*smoothstep(.12,.75,n+.55-p.y*.75); vec3 c=mix(vec3(1.4,.22,.02),vec3(3.2,1.7,.5),smoothstep(.35,1.,f*(1.25-p.y))); gl_FragColor=vec4(c*f*k,1.); }' });
   for (const [x, z, w, h] of [[0, 0, .8, 1.05], [.16, .1, .5, .7], [-.15, -.08, .5, .75]]) { const q = new THREE.PlaneGeometry(w, h); q.translate(0, h / 2, 0); const e = new THREE.Mesh(q, m); e.position.set(at.x + x, at.y - .02, at.z + z); e.renderOrder = 4; e.frustumCulled = false; g.add(e); } g.visible = false; scene.add(g); return { g, m };
 }

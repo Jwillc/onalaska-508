@@ -17,7 +17,14 @@ export function fbm2(x, y, o = 4) { let a = .5, s = 0, n = 0; for (let i = 0; i 
 export const LITE = (() => { const q = new URLSearchParams(location.search); return q.has('lite') || (!q.has('full') && matchMedia('(pointer: coarse)').matches); })();
 export const LAND = 240;   // half width of the detailed ground, in metres
 
+/** the same random numbers the noise works out for itself, stored in a small picture: far cheaper for a phone to look up */
+const noiseTile = () => {
+  const n = 256, d = new Uint8Array(n * n), f = (v) => v - Math.floor(v);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = f(x * .1031), b = f(y * .1031), c = a; const k = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += k; b += k; c += k; d[y * n + x] = f((a + b) * c) * 255; }
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+};
 export const U = {
+  uN: { value: LITE ? noiseTile() : null },
   uTime: { value: 0 }, uWind: { value: .5 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: .5 },
   uSunDir: { value: v3(0, 1, 0) }, uSunC: { value: v3(1, 1, 1) }, uZen: { value: v3() }, uHor: { value: v3() }, uGlow: { value: 1 }, uMist: { value: 0 },
   uKeyDir: { value: v3(0, 1, 0) },
@@ -27,10 +34,10 @@ export const U = {
   uH0: { value: v3(1e5, 0, 0) }, uH1: { value: v3(1e5, 0, 0) },   // inside of the house
 };
 
-export const GLSL_NOISE = /* glsl */`
+export const GLSL_NOISE = /* glsl */`${LITE ? '\nuniform sampler2D uN;' : ''}
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
-float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.7; a*=.5; } return s/.9375; }
+float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); ${LITE ? 'return textureLod(uN,(i+f+.5)/256.,0.).r;' : ''} return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<${LITE ? 3 : 4};i++){ s+=a*vnoise(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.7; a*=.5; } return s/${LITE ? '.875' : '.9375'}; }
 `;
 export const GLSL_SKY = /* glsl */`
 uniform vec3 uSunDir,uSunC,uZen,uHor,uFog,uEye; uniform float uGlow,uMist;
@@ -87,11 +94,18 @@ void envShade(){
   float dist=length(vWPos-uEye);
   vec2 q=vWPos.xz+uKeyDir.xz/max(uKeyDir.y,.22)*max(12.-hab,0.);
   float cs=land1(q).x*(1.-smoothstep(8.,26.,hab))*inside;
-  gSun=mix(1.,1.-.8*cs,smoothstep(44.,62.,dist));
+  gSun=mix(1.,1.-.8*cs,smoothstep(${LITE ? '27.,37.' : '44.,62.'},dist));
   gSun*=mix(1.,smoothstep(.3,.55,fbm(vWPos.xz*.004+vec2(uTime*.008,0.))),uCloud*.55);
   if(all(greaterThan(vWPos,uH0))&&all(lessThan(vWPos,uH1))){ gAmb*=.62; gSun=1.; }
 }
 `;
+// phones: shadow edges from four looks at the shadow picture instead of sixteen
+if (LITE) THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );', `
+  vec2 tx = 1. / shadowMapSize, sf = fract( shadowCoord.xy * shadowMapSize + .5 ), su = ( floor( shadowCoord.xy * shadowMapSize + .5 ) - .5 ) * tx;
+  shadow = mix( mix( texture2DCompare( shadowMap, su, shadowCoord.z ), texture2DCompare( shadowMap, su + vec2( tx.x, 0. ), shadowCoord.z ), sf.x ),
+    mix( texture2DCompare( shadowMap, su + vec2( 0., tx.y ), shadowCoord.z ), texture2DCompare( shadowMap, su + tx, shadowCoord.z ), sf.x ), sf.y );`);
+/** big rough surfaces skip the shiny part of the lighting on phones */
+export const rough = (o) => { if (!LITE) return new THREE.MeshStandardMaterial(o); const { roughness, metalness, envMapIntensity, ...k } = o; return new THREE.MeshLambertMaterial(k); };
 const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(
   'getDirectionalLightInfo( directionalLight, directLight );',
   'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gSun;');

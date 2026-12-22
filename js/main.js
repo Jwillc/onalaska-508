@@ -20,7 +20,7 @@ const progress = (t, k) => { $('load').style.setProperty('--k', k); $('loadt').t
 
 async function build() {
   const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false; setAnisotropy(renderer.capabilities.getMaxAnisotropy());
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false; setAnisotropy(renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, 1, .1, 40000); scene.add(cam);
   for (let i = 0; i < textureJobs.length; i++) { progress('Painting bark, boards and leaves', .5 * i / textureJobs.length); await breathe(); TEX[textureJobs[i][0]] = textureJobs[i][1](); }
   progress('Laying out the lot lines', .52); await breathe(); survey(); settle(); drawCover();
@@ -76,7 +76,7 @@ async function main() {
   const in0 = U.uH0.value.clone(), in1 = U.uH1.value.clone();
   function setHouse(on, quiet) {
     state.house = on ? 1 : 0; for (const s of [...house.solids, ...props.kitSolids, ...props.kitRounds]) s.gone = !on; house.g.position.y = house.FY - (on ? 0 : 900); props.kit.position.y = on ? 0 : -900; U.uH0.value.copy(on ? in0 : v3(1e5, 0, 0)); U.uH1.value.copy(on ? in1 : v3(1e5, 0, 0));
-    if (quiet && !on) return; forest.group(); shadeUnder(forest.trees); fieldTextures(); green.reset(); store.set('house', state.house); if (on && Math.hypot(P.p.x - 124, P.p.z + 72) < 19) { P.seat = null; P.p.set(102, height(102, -96), -96); }
+    if (quiet && !on) return; forest.group(); shadeUnder(forest.trees); fieldTextures(); green.reset(); sky.stale = true; store.set('house', state.house); if (on && Math.hypot(P.p.x - 124, P.p.z + 72) < 19) { P.seat = null; P.p.set(102, height(102, -96), -96); }
   }
   setHouse(Q.has('house') || store.get('house', 0), true); if (state.house) setHouse(1);
 
@@ -123,7 +123,7 @@ async function main() {
   }
 
   // --- screens
-  function begin() { snd.start(); if (S.mode === 'title') { S.fade = 0; P.p.set(121.2, height(121.2, -146.2), -146.2); P.yaw = 2.39; P.pitch = .03; show($('hint'), true); setTimeout(() => show($('hint'), false), 13000); } S.mode = 'walk'; P.on = true; document.body.className = 'walk' + (touch ? ' touch' : ''); lock(); }
+  function begin() { snd.start(); T.half = false; T.short = 0; if (S.mode === 'title') { S.fade = 0; P.p.set(121.2, height(121.2, -146.2), -146.2); P.yaw = 2.39; P.pitch = .03; show($('hint'), true); setTimeout(() => show($('hint'), false), 13000); } S.mode = 'walk'; P.on = true; document.body.className = 'walk' + (touch ? ' touch' : ''); lock(); }
   function lock() { if (touch) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(dragLook); } catch { dragLook(); } }
   function pause() { if (S.mode !== 'walk') return; S.mode = 'pause'; P.on = false; P.keys = {}; document.body.className = 'pause'; if (document.pointerLockElement) document.exitPointerLock(); drawMap(P.p, P.yaw, S.found); sync(); $('back').focus({ preventScroll: true }); }
   const dragLook = () => { S.nolock = true; $('dragt').textContent = 'Hold the mouse button and drag to look. '; };
@@ -141,7 +141,7 @@ async function main() {
     canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lk = [e.pointerId, e.clientX, e.clientY]; }); canvas.addEventListener('pointermove', (e) => { if (lk && lk[0] === e.pointerId) { P.turn(e.clientX - lk[1], e.clientY - lk[2], .0055); lk = [lk[0], e.clientX, e.clientY]; } }); const e = (q) => { if (lk && lk[0] === q.pointerId) lk = null; }; canvas.addEventListener('pointerup', e); canvas.addEventListener('pointercancel', e); }
 
   P.onStep = (on, k) => { let s = on; if (s === 'ground' && Math.abs(sample(F.hwy, P.p.x, P.p.z)) < 6.5) s = 'gravel'; snd.foot(s, k); };
-  const most = LITE ? .85e6 : 3.4e6; let q = Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (innerWidth * innerHeight))), good = 0, slow = 0, tried = 0; const T = { fix: null };
+  const most = LITE ? .85e6 : 3.4e6; let q = Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (innerWidth * innerHeight))), good = 0, slow = 0, tried = 0; const T = { fix: null, short: 0 }, top = q; if (LITE) q = Math.max(.6, Math.min(q, q * store.get('sharp', 1) * 1.05));
   function size() { const w = innerWidth, h = innerHeight, k = T.fix || Math.min(q, Math.sqrt(most / (w * h))), W2 = Math.max(2, Math.round(w * k)), H2 = Math.max(2, Math.round(h * k)); if (canvas.width !== W2 || canvas.height !== H2) { renderer.setPixelRatio(1); renderer.setSize(W2, H2, false); post.size(W2, H2); } cam.aspect = w / h; cam.fov = w < h ? 78 : 66; cam.updateProjectionMatrix(); }
   sky.hour = +Q.get('h') || 15.2; S.rainTo = Q.has('rain') ? 1 : 0; sky.rain = S.rainTo; U.uWet.value = sky.rain;
 
@@ -169,13 +169,27 @@ async function main() {
     const ch = Math.hypot(house.chime.x - cam.position.x, house.chime.z - cam.position.z), hd = Math.hypot(house.g.position.x - cam.position.x, house.g.position.z - cam.position.z), pd = Math.hypot(props.pit.x - cam.position.x, props.pit.z - cam.position.z), sd = house.stove.distanceTo(cam.position), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
     snd.update(dt, { wind: U.uWind.value * 1.4, rain: U.uRain.value, day: 1 - sky.dark, night: sky.night, hour: sky.hour, creek: 1 / (1 + (sample(F.creek, cam.position.x, cam.position.z) / 5) ** 2) * (S.fly ? 0 : 1), marsh: smooth(-75, 2, S.fly ? -30 : Math.max(-75, sample(F.marsh, cam.position.x, cam.position.z) > -19.5 ? sample(F.marsh, cam.position.x, cam.position.z) : -20 - Math.max(0, 62 - cam.position.z))), car: S.carG || 0, carF: S.carF || 600, inside: inX, nearHouse: clamp(1 - hd / 14) * state.house, fire: S.st * clamp(1 - sd / 6) * (inX ? 1 : .2) * state.house, pit: S.pt * clamp(1 - pd / 9), chime: clamp(1 - ch / 16) * (inX ? .4 : 1) * state.house, chimePan: ch > .5 ? ((house.chime.x - cam.position.x) * rx + (house.chime.z - cam.position.z) * rz) / ch : 0 });
   }
-  let nf = 0; function draw() { size(); S.fade = Math.min(1, S.fade + .03); forest.range = S.fly ? (LITE ? 900 : 1200) : LITE ? 420 : 620; forest.update(cam); green.update(cam); renderer.info.reset(); renderer.shadowMap.needsUpdate = nf++ % (LITE ? 3 : 2) === 0 || T.fix; W.stream.visible = cam.position.y < 34; S.woods = mix(S.woods ?? 1, S.fly ? 0 : sample(F.canopy, cam.position.x, cam.position.z), T.fix ? 1 : .03); post.air = .22 + .78 * clamp(S.woods * 1.4) * (S.fly ? 0 : 1 - .95 * smooth(-9, 0, sample(F.marsh, cam.position.x, cam.position.z))); post.render(scene, cam, sky, S.fade); }
-  let last = performance.now(), ema = 16; function frame(now) {
-    requestAnimationFrame(frame); if (T.hold) return; const raw = now - last; last = now; const dt = Math.min(.05, raw / 1000); step(dt); draw();
-    // lower the picture's sharpness if this computer cannot keep up, and put it back if that did not help
-    if (raw < 200) { ema += (raw - ema) * .05; if (!T.check && ema > 23 && q > .6 && tried < (LITE ? 5 : 3)) { if (++slow > 50) { T.was = ema; q *= .8; slow = 0; tried++; T.check = 90; ema = 16; } } else slow = 0; if (T.check && --T.check === 0 && ema > T.was * .93) { q /= .8; tried = 9; } }
+  let nf = 0; function draw() { size(); S.fade = Math.min(1, S.fade + .03); forest.range = S.fly ? (LITE ? 900 : 1200) : LITE ? 420 : 620; forest.update(cam); green.update(cam); renderer.info.reset(); { const g = props.gate, w = props.swings[0], moving = LITE && (g.a !== g.to || S.door !== S.doorTo || (Math.abs(w.v) > .06 && w.p.distanceTo(cam.position) < 25) || (S.car.on && props.passing.position.distanceTo(cam.position) < 60)); if (LITE ? sky.stale || (moving && nf % 2 === 0) || T.fix : nf % 2 === 0 || T.fix) { renderer.shadowMap.needsUpdate = true; sky.stale = false; } nf++; } W.stream.visible = cam.position.y < 34; S.woods = mix(S.woods ?? 1, S.fly ? 0 : sample(F.canopy, cam.position.x, cam.position.z), T.fix ? 1 : .03); post.air = .22 + .78 * clamp(S.woods * 1.4) * (S.fly ? 0 : 1 - .95 * smooth(-9, 0, sample(F.marsh, cam.position.x, cam.position.z))); post.render(scene, cam, sky, S.fade); }
+  /** draw one of everything behind the loading screen, a few at a time: the first drawing of a thing is slow, and would freeze the walk */
+  async function warm() {
+    const all = [], was = new Map(); scene.traverse((o) => { was.set(o, [o.visible, o.frustumCulled]); if (o.isMesh || o.isPoints || o.isLine) all.push(o); });
+    const seen = new Set(), pick = all.filter((o) => { const k = [].concat(o.material).map((m) => m.uuid).join() + Object.keys(o.geometry.attributes).join() + o.castShadow; return !seen.has(k) && seen.add(k); });
+    for (const o of was.keys()) if (!o.isLight) o.visible = !(o.isMesh || o.isPoints || o.isLine);
+    for (let i = 0; i < pick.length; i += 6) {
+      const some = pick.slice(i, i + 6), n = some.map((o) => o.geometry.instanceCount);
+      for (const o of some) { o.visible = true; o.frustumCulled = false; if (o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount) o.geometry.instanceCount = 1; }
+      renderer.shadowMap.needsUpdate = true; post.render(scene, cam, sky, 0); some.forEach((o, j) => { o.visible = false; if (o.geometry.isInstancedBufferGeometry) o.geometry.instanceCount = n[j]; }); progress('Letting the light in', .97 + .03 * i / pick.length); await breathe();
+    }
+    for (const [o, [v, f]] of was) { o.visible = v; o.frustumCulled = f; } sky.stale = true;
   }
-  progress('Letting the light in', .97); await breathe(); size(); step(.01); forest.update(cam, true); green.update(cam, true); await renderer.compileAsync(scene, cam).catch(() => {}); draw(); progress('Ready', 1);
+  let last = performance.now(), ema = 16; function frame(now) {
+    requestAnimationFrame(frame); if (T.hold || (T.half && now - last < 28)) return; const raw = now - last; last = now; const dt = Math.min(.05, raw / 1000); step(dt); draw();
+    // lower the picture's sharpness if this computer cannot keep up, and put it back if that did not help
+    if (raw < 200) { ema += (raw - ema) * .05; if (!T.check && ema > (T.half ? 38 : 23) && q > .6 && tried < (LITE ? 5 : 3)) { if (++slow > (LITE ? 25 : 50)) { T.was = ema; q *= .8; slow = 0; tried++; T.check = LITE ? 60 : 90; } } else slow = 0; if (T.check && --T.check === 0) { if (ema > T.was * .93) { q /= .8; tried = 9; } if (LITE) store.set('sharp', q / top); }
+      // still short of full speed on a phone: an even 30 a second looks smoother than a rate that jumps about
+      if (LITE && !T.half && !T.check && ema > 21) { if (++T.short > 150) T.half = true; } else T.short = 0; }
+  }
+  progress('Letting the light in', .97); await breathe(); size(); step(.01); forest.update(cam, true); green.update(cam, true); await renderer.compileAsync(scene, cam).catch(() => {}); await warm(); draw(); progress('Ready', 1);
   document.body.className = 'title'; $('go').focus({ preventScroll: true }); requestAnimationFrame(frame);
   // used for checking the place from the outside
   self.acres = { fly, visit, setHouse, SPOTS, F, sample, height, state, S, P, W, T, sky, snd, U, renderer, post, step, draw, begin, pause, go(x, z, yaw = P.yaw, pitch = 0, y) { S.mode = 'walk'; document.body.className = 'walk'; P.on = true; P.seat = null; P.p.set(x, y ?? 99, z); if (y === undefined) P.p.y = height(x, z); P.v.set(0, 0, 0); P.yaw = yaw; P.pitch = pitch; P.eyeY = P.p.y + P.eye; }, run(s, dt = 1 / 60) { for (let i = 0; i < s / dt; i++) step(dt); }, at(i) { T.hold = true; S.mode = 'walk'; document.body.className = 'walk'; P.on = true; visit(SPOTS[i]); step(.016); step(.016); S.fade = 1; draw(); draw(); }, shot(x, z, yaw, pitch, y) { T.hold = true; S.fly = null; this.go(x, z, yaw, pitch, y); step(.016); step(.016); S.fade = 1; draw(); draw(); } };
