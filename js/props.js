@@ -10,7 +10,7 @@ import { rock } from './undergrowth.js';
 const OX = HOUSE.x - 28, OZ = HOUSE.z - 4;
 /** ground kept clear of trees and plants: x, z, radius, and 1 if only while the house is there */
 export const KEEP = [[113.6, -138.3, 2.9], [-7.5, 69.5, 2.6], [-4, 73.5, 3], [2, 75, 3.4], [-4.5, 66, 3.2], [-1, 62.5, 3.4], ...[[27, 4, 5.6], [31, 4, 4.4], [24, 4, 3.6], [17, 17, 5.2], [40, 11, 4.2], [26, -7.5, 3], [36, -22.5, 2.2], [20, 1, 2], [21, -5.5, 1.9], [33.5, -1.6, 1.7]].map(([x, z, r]) => [x + OX, z + OZ, r, 1]),
-  ...[[-2.2, 0, 1.5], [-.9, 0, 1.5], [.4, 0, 1.5], [1.7, 0, 1.5], [0, 1.7, 1.1]].map(([a, b, r]) => { const c = Math.cos(VAN.turn), s = Math.sin(VAN.turn); return [VAN.x + a * c + b * s, VAN.z - a * s + b * c, r, 2]; })];   // 2: only while the van is there
+  ...[[-2.2, 0, 1.5], [-.9, 0, 1.5], [.4, 0, 1.5], [1.7, 0, 1.5], [0, 1.7, 1.1], [.1, 2.15, 1.25], [-.6, 2.15, 1.1], [.8, 2.15, 1.1], [-1.85, 3.0, .95], [1.8, 3.2, .95], [2.8, 2.5, .9], [2.7, 3.5, .8]].map(([a, b, r]) => { const c = Math.cos(VAN.turn), s = Math.sin(VAN.turn); return [VAN.x + a * c + b * s, VAN.z - a * s + b * c, r, 2]; })];   // 2: only while the van is there
 
 /** the pickup, nose toward +x */
 export function makeTruck(load = true) {
