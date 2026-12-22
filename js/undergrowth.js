@@ -67,7 +67,7 @@ const shrink = (r, R = r * NEAR) => `{ float fd=1.-smoothstep(${(R * .72).toFixe
 export class Undergrowth {
   constructor(scene, keepOut) {
     this.C = 8; this.types = []; this.last = '';
-    const blocked = (x, z, m = 0) => keepOut.some(([a, b, r, h]) => (!h || state.house) && Math.hypot(a - x, b - z) < r + m);
+    const blocked = (x, z, m = 0) => keepOut.some(([a, b, r, h]) => (!h || (h === 2 ? state.van : state.house)) && Math.hypot(a - x, b - z) < r + m);
     const G = (x, z) => ({ la: Math.abs(sample(F.lat, x, z)), tr: sample(F.trail, x, z), hw: Math.abs(sample(F.hwy, x, z)), ms: sample(F.marsh, x, z), po: sample(F.pool, x, z), cr: sample(F.creek, x, z), c: clearing(x, z) });
     const grassMat = (R, c, a = 'vec3(1.15,1.1,.62)', b = 'vec3(.70,.98,.5)', wide = 0) => patch(new THREE.MeshLambertMaterial({ color: c, vertexColors: true, side: THREE.DoubleSide }), { inst: 1, sway: .5, flutter: .02, leaf: .7, vert: shrink(R), frag: `diffuseColor.rgb*=mix(${a},${b},vI.y)*(1.-uWet*.2);` });
     const card = (R, map, sway, tr, cut = .42) => { const m = patch(new THREE.MeshLambertMaterial({ map, vertexColors: true, alphaTest: cut, side: THREE.DoubleSide }), { inst: 1, sway, flutter: .03, leaf: tr, vert: shrink(R), frag: 'diffuseColor.rgb*=mix(vec3(.75,.85,.7),vec3(1.2,1.12,.95),vI.y)*(1.-uWet*.15);' }); m.alphaToCoverage = true; m.shadowSide = THREE.DoubleSide; return m; };
@@ -79,7 +79,7 @@ export class Undergrowth {
       const p = smooth(.2, .55, f.c + (n - .5) * .5) * .95 + (f.la < 3.4 ? .3 : 0); return r() < p ? [(.6 + r() * .7) * (.7 + n * .7), clamp(n * 1.3 - .15 + r() * .3)] : null;
     });
     add('tall', tuft(2, 12, .85, .16, .35), grassMat(46, 0x98a054), 46, 40, 6000, false, (x, z, r) => {
-      const f = G(x, z), n = fbm2(x * .12 + 5, z * .12, 3); if (f.la < 1.2 || f.tr < 1.5 || f.hw < 7 || f.ms > 0 || f.c < .4 || blocked(x, z, .3)) return null; if (state.house && sample(F.open, x, z) > .5 && r() < .85) return null; return r() < .25 + n ? [.7 + r() * .6, r() * .7] : null;
+      const f = G(x, z), n = fbm2(x * .12 + 5, z * .12, 3); if (f.la < 1.2 || f.tr < 1.5 || f.hw < 7 || f.ms > 0 || f.c < .4 || blocked(x, z, .3)) return null; if ((state.house && sample(F.open, x, z) > .5 && r() < .85) || (state.van && sample(F.pad, x, z) > .2)) return null; return r() < .25 + n ? [.7 + r() * .6, r() * .7] : null;
     });
     // the marsh: reed canary grass everywhere, cattails in stands near the water
     add('sedge', tuft(5, 13, 1.15, .22, .42), grassMat(66, 0x647a36, 'vec3(1.12,1.08,.7)', 'vec3(.66,.95,.5)'), 66, 210, 24000, false, (x, z, r) => {

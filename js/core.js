@@ -32,6 +32,7 @@ export const U = {
   uEye: { value: v3() },
   uF0: { value: null }, uF1: { value: null },
   uH0: { value: v3(1e5, 0, 0) }, uH1: { value: v3(1e5, 0, 0) },   // inside of the house
+  uVan: { value: new THREE.Vector4(1e5, 0, 1, 0) },   // the van: x, z, and the cosine and sine of its turn
 };
 
 export const GLSL_NOISE = /* glsl */`${LITE ? '\nuniform sampler2D uN;' : ''}

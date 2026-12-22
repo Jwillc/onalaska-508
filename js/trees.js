@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { LITE, rough, U, LAND, v3, clamp, mix, smooth, rng, hash2, noise2, fbm2, patch, Herd } from './core.js';
 import { TEX } from './textures.js';
-import { F, MARSH, HOUSE, polyDist, base, heightFast, sample, leafy, coverAt, state } from './land.js';
+import { F, MARSH, HOUSE, polyDist, base, heightFast, sample, leafy, coverAt, cut } from './land.js';
 
 class Geo {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.w = []; this.i = []; }
@@ -158,7 +158,7 @@ function plant(keepOut) {
   for (let gx = -LAND - 6; gx < LAND + 6; gx += G) for (let gz = -LAND - 6; gz < LAND + 6; gz += G) {
     const i = gx * 7 | 0, j = gz * 7 | 0, x = gx + hash2(i, j) * G * .8, z = gz + hash2(i + 5, j - 9) * G * .8, inN = Math.abs(x) < LAND && Math.abs(z) < LAND, q = hash2(i - 3, j + 11), w = hash2(i + 17, j + 23), s = .82 + hash2(i - 7, j + 2) * .34;
     if (!inN) { if (coverAt(x, z)[0] < .3 && coverAt(x, z)[2] < .3) add(w < .5 ? 'poleA' : 'poleC', x, z, s); continue; }
-    const hw = Math.abs(sample(F.hwy, x, z)), tr = sample(F.trail, x, z), la = Math.abs(sample(F.lat, x, z)), ms = sample(F.marsh, x, z), lot = sample(F.open, x, z) > .3 || keepOut.some(([a, b, r, h]) => h && Math.hypot(a - x, b - z) < r + .6) ? 1 : 0;
+    const hw = Math.abs(sample(F.hwy, x, z)), tr = sample(F.trail, x, z), la = Math.abs(sample(F.lat, x, z)), ms = sample(F.marsh, x, z), lot = sample(F.open, x, z) > .3 || keepOut.some(([a, b, r, h]) => h === 1 && Math.hypot(a - x, b - z) < r + .6) ? 1 : 0, pad = sample(F.pad, x, z);
     if (hw < 9.5 || la < 1.75 || tr < 1.35 || sample(F.creek, x, z) < 1.6 || near(x, z, 2.6) || keepOut.some(([a, b, r, h]) => !h && Math.hypot(a - x, b - z) < r)) continue;
     if (ms > -1) { if (ms < 3 && q < .16) add(q < .08 ? 'alder' : 'vine', x, z, s * .8, { lot }); else if (ms > 3 && q < .006 && sample(F.pool, x, z) < -2) add('snag', x, z, s * .6); continue; }
     const c = cl(x, z); if (c > .3) { if (hw < 14 && c < .75 && q < .3) add('vine', x, z, s, { lot }); continue; }
@@ -168,9 +168,9 @@ function plant(keepOut) {
     else if (ms > -15) k = w < .42 ? 'edge' : w < .72 ? 'mapleB' : w < .86 ? 'alder' : 'cedarA';                        // skirts of the marsh
     else if (hw < 17) k = w < .28 ? 'vine' : w < .5 ? 'mapleB' : w < .62 ? 'maple' : w < .8 ? 'alder' : 'edge';      // the wall of leaves along the highway
     else if (lf > .55) { if (q < .22) continue; k = w < .36 ? 'alder' : w < .66 ? 'mapleB' : w < .82 ? 'vine' : w < .93 ? 'poleB' : 'cedarA'; }
-    else { if (q < .10) { if (q < .035) if (path > 3) add('vine', x, z, s * (.7 + q * 9), { lot }); continue; } k = path > 3.2 && path < 5 && w < .20 ? 'vine' : w < .40 ? 'poleA' : w < .68 ? 'poleB' : w < .83 ? 'poleC' : w < .855 ? 'hemlock' : w < .89 ? 'alder' : w < .955 ? 'mapleB' : w < .97 ? 'vine' : w < .985 ? 'snag' : 'cedarA'; }
+    else { if (q < .10) { if (q < .035) if (path > 3) add('vine', x, z, s * (.7 + q * 9), { lot, van: pad > .02 ? 1 : 0 }); continue; } k = path > 3.2 && path < 5 && w < .20 ? 'vine' : w < .40 ? 'poleA' : w < .68 ? 'poleB' : w < .83 ? 'poleC' : w < .855 ? 'hemlock' : w < .89 ? 'alder' : w < .955 ? 'mapleB' : w < .97 ? 'vine' : w < .985 ? 'snag' : 'cedarA'; }
     if (path < 3 && !/pole|edge/.test(k)) k = 'poleB';                   // nothing bushy leaning across a trail
-    add(k, x, z, k === 'maple' ? s * .8 : s, { lot });
+    add(k, x, z, k === 'maple' ? s * .8 : s, { lot, van: pad > (/pole|snag/.test(k) ? .3 : .02) || (!/pole|snag/.test(k) && keepOut.some(([a, b, r, h]) => h === 2 && Math.hypot(a - x, b - z) < r + 3)) ? 1 : 0 });
   }
   // beyond the lot, thinning with distance; the aerial photo says where the fields are
   const r = rng(77), ring = (r0, r1, n, k0) => { for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(mix(r0 * r0, r1 * r1, r())), x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) < LAND + 6) continue; const c = coverAt(x, z); if (c[0] > .3 ? r() > .004 : c[2] > .15) continue; if (c[1] > .4) { if (r() < .3) add('young', x, z, .5 + r() * .9); continue; } const w = r(), l = fbm2(x * .012, z * .012, 3); add(l > .5 && w < .6 ? (w < .25 ? 'alder' : 'mapleB') : w < .4 ? 'poleA' : w < .75 ? 'poleC' : w < .9 ? 'edge' : 'hemlock', x, z, (.85 + r() * .35) * k0); } };
@@ -195,10 +195,10 @@ export class Forest {
   }
   /** trees are filed in squares, so that whole squares can be skipped or sent as flat pictures in one go */
   group() {
-    const m = new Map(); for (const t of this.trees) { if (state.house && t.lot) continue; const far = Math.max(Math.abs(t.x), Math.abs(t.z)) > LAND + 6, C = far ? 120 : CHUNK, k = (far ? 'f' : 'n') + Math.floor(t.x / C) + ',' + Math.floor(t.z / C); let c = m.get(k); if (!c) m.set(k, c = { t: [], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: -1e9 }); c.t.push(t); c.x0 = Math.min(c.x0, t.x); c.x1 = Math.max(c.x1, t.x); c.z0 = Math.min(c.z0, t.z); c.z1 = Math.max(c.z1, t.z); c.y0 = Math.min(c.y0, t.y); c.y1 = Math.max(c.y1, t.y + t.h); }
+    const m = new Map(); for (const t of this.trees) { if (cut(t)) continue; const far = Math.max(Math.abs(t.x), Math.abs(t.z)) > LAND + 6, C = far ? 120 : CHUNK, k = (far ? 'f' : 'n') + Math.floor(t.x / C) + ',' + Math.floor(t.z / C); let c = m.get(k); if (!c) m.set(k, c = { t: [], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: -1e9 }); c.t.push(t); c.x0 = Math.min(c.x0, t.x); c.x1 = Math.max(c.x1, t.x); c.z0 = Math.min(c.z0, t.z); c.z1 = Math.max(c.z1, t.z); c.y0 = Math.min(c.y0, t.y); c.y1 = Math.max(c.y1, t.y + t.h); }
     this.chunks = [...m.values()]; for (const c of this.chunks) { c.x = (c.x0 + c.x1) / 2; c.z = (c.z0 + c.z1) / 2; c.y = (c.y0 + c.y1) / 2; c.r = Math.hypot(c.x1 - c.x0, c.z1 - c.z0) / 2; c.R = Math.hypot(c.r, (c.y1 - c.y0) / 2) + 4; c.a = new Float32Array(c.t.length * 4); c.b = new Float32Array(c.t.length * 4); c.up = { a: c.a.slice(), b: c.b.slice() }; c.t.forEach((t, i) => { c.a.set([t.x, t.y, t.z, t.s * KINDS[t.k].frame], i * 4); c.b.set([t.turn, t.tint, 1, t.id], i * 4); const p = /pole/.test(t.k), id = p ? NAMES.indexOf('edge') : t.id, K = KINDS[NAMES[id]]; c.up.a.set([t.x, t.y, t.z, (p ? t.h / K.H * 1.06 : t.s) * K.frame], i * 4); c.up.b.set([t.turn, t.tint, 1, id], i * 4); }); }
   }
-  near(x, z) { const o = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = this.cells.get(((x >> 3) + i) + ',' + ((z >> 3) + j)); if (c) for (const t of c) if (!(state.house && t.lot)) o.push(t); } return o; }
+  near(x, z) { const o = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = this.cells.get(((x >> 3) + i) + ',' + ((z >> 3) + j)); if (c) for (const t of c) if (!cut(t)) o.push(t); } return o; }
   update(cam, all) {
     const E = cam.position; this.fr.setFromProjectionMatrix(this.mx.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const a of this.herds) for (const b of a) for (const h of b) h.clear(); this.far.clear();

@@ -4,11 +4,12 @@ import { LITE, rough, LAND, U, v3, clamp, mix, smooth, noise2, fbm2, patch } fro
 import { TEX } from './textures.js';
 import { NEAR, FAR } from './terrain.js';
 
+export const VAN = { x: 50.2, z: -38.5, turn: .947 };   // where the optional camper van parks: across the two-track from the swing set, nose toward the highway
 export const HOUSE = { x: 122, z: -78 };          // where the optional tiny house goes: the flat ground near the gate
 export const VIEW = .16;
 const N = LAND * 4 + 1, STEP = .5;                // half-metre field grid
 const grid = (v) => new Float32Array(N * N).fill(v);
-export const F = { lat: grid(12), along: grid(0), roadH: grid(0), trail: grid(12), creek: grid(16), creekH: grid(0), hwy: grid(30), hwyH: grid(0), marsh: grid(-20), pool: grid(-20), clear: grid(0), open: grid(0), canopy: grid(0), y: grid(0), lot: grid(-50) };
+export const F = { lat: grid(12), along: grid(0), roadH: grid(0), trail: grid(12), creek: grid(16), creekH: grid(0), hwy: grid(30), hwyH: grid(0), marsh: grid(-20), pool: grid(-20), clear: grid(0), open: grid(0), pad: grid(0), canopy: grid(0), y: grid(0), lot: grid(-50) };
 
 /** lot lines from the county's parcel map, 033174001001 */
 export const LOT = [[-90.1, -187.2], [-73.9, -187.1], [-57.8, -186.4], [-49.7, -185.8], [-31.9, -184.1], [-14.1, -181.6], [3.6, -178.5], [21.1, -174.7], [38.5, -170.2], [55.7, -165.0], [72.6, -159.2], [89.4, -152.7], [105.8, -145.6], [186.9, -108.6], [188.3, 13.8], [190.2, 175.9], [-203.4, 190.3], [-205.1, 75.9], [-107.7, 72.4], [-111.5, -186.5]];
@@ -117,17 +118,20 @@ export function survey() {
     let c = 1 - smooth(6.5, 11.5, Math.abs(F.hwy[o]) + w * .35); c = Math.max(c, 1 - smooth(4, 8.5, Math.hypot((x - 105) * 1.1, (z + 130) * .8) + w * .4), 1 - smooth(3.4, 6.5, Math.hypot(x - 116, z + 142) + w * .3)); for (const [a, b, e] of GLADES) if (Math.abs(x - a) < 14 && Math.abs(z - b) < 14) c = Math.max(c, .95 * (1 - smooth(e * .75, e * 1.3, Math.hypot(x - a, z - b) + w * .3)));
     for (const [a, b, e, f] of YARDS) if (x > a - 8 && x < b + 8 && z > e - 8 && z < f + 8) c = Math.max(c, smooth(-3, 3, Math.min(x - a, b - x, z - e, f - z) + w * .5));
     F.clear[o] = c; F.open[o] = 1 - smooth(13, 21, Math.hypot((x - HOUSE.x + 1) * .82, z - HOUSE.z - 5) + w * .7);
+    if (Math.abs(x - VAN.x) < 14 && Math.abs(z - VAN.z) < 14) { const a = x - VAN.x, b = z - VAN.z, c = Math.cos(VAN.turn), s = Math.sin(VAN.turn); F.pad[o] = 1 - smooth(3.9, 6.0, Math.hypot((a * c - b * s) * .86, a * s + b * c - 1.1) + w * .25); }
   }
 }
 export function settle() { for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) F.y[j * N + k] = height(k * STEP - LAND, j * STEP - LAND); }
 /** how open the ground is, counting the house clearing only while the house is there */
-export const state = { house: 0 };
-export const clearing = (x, z) => Math.max(sample(F.clear, x, z), state.house ? sample(F.open, x, z) : 0);
+export const state = { house: 0, van: 0 };
+/** a tree that makes way for the house or the van while that is there */
+export const cut = (t) => (state.house && t.lot) || (state.van && t.van);
+export const clearing = (x, z) => Math.max(sample(F.clear, x, z), state.house ? sample(F.open, x, z) : 0, state.van ? sample(F.pad, x, z) : 0);
 /** trees report where they stand so the ground under them can be darker */
 export function shadeUnder(list) {
   F.canopy.fill(0);
   for (const t of list) {
-    if ((state.house && t.lot) || Math.abs(t.x) > LAND + 6 || Math.abs(t.z) > LAND + 6 || !t.shade) continue; const r = t.shade, R = r * 1.9, S = 2;
+    if (cut(t) || Math.abs(t.x) > LAND + 6 || Math.abs(t.z) > LAND + 6 || !t.shade) continue; const r = t.shade, R = r * 1.9, S = 2;
     for (let j = Math.max(0, Math.ceil((t.z - R + LAND) / STEP / S) * S); j <= Math.min(N - 1, (t.z + R + LAND) / STEP); j += S) for (let k = Math.max(0, Math.ceil((t.x - R + LAND) / STEP / S) * S); k <= Math.min(N - 1, (t.x + R + LAND) / STEP); k += S) {
       const d = Math.hypot(k * STEP - LAND - t.x, j * STEP - LAND - t.z) / r; if (d < 2) F.canopy[j * N + k] += .62 * Math.exp(-d * d * 1.4);
     }
@@ -139,7 +143,7 @@ export function shadeUnder(list) {
 export function fieldTextures() {
   const a = new Uint16Array(N * N * 4), b = new Uint16Array(N * N * 4), h = THREE.DataUtils.toHalfFloat;
   for (let i = 0; i < N * N; i++) {
-    a[i * 4] = h(F.lat[i]); a[i * 4 + 1] = h(F.marsh[i]); a[i * 4 + 2] = h(F.trail[i]); a[i * 4 + 3] = h(state.house ? Math.max(F.clear[i], F.open[i]) : F.clear[i]);
+    a[i * 4] = h(F.lat[i]); a[i * 4 + 1] = h(F.marsh[i]); a[i * 4 + 2] = h(F.trail[i]); a[i * 4 + 3] = h(Math.max(F.clear[i], state.house ? F.open[i] : 0, state.van ? F.pad[i] : 0));
     b[i * 4] = h(F.canopy[i]); b[i * 4 + 1] = h(F.y[i]); b[i * 4 + 2] = h(F.creek[i]); b[i * 4 + 3] = h(F.hwy[i]);
   }
   for (const [k, d] of [['uF0', a], ['uF1', b]]) { if (U[k].value) U[k].value.dispose(); const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U[k].value = t; }

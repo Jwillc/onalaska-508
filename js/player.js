@@ -13,12 +13,18 @@ export class Player {
   turn(x, y, k) { if (!this.on) return; this.yaw -= x * k; this.pitch = clamp(this.pitch - y * k, -1.45, 1.45); }
   /** the lot, plus the highway in front of it */
   allowed(x, z) { const h = sample(F.hwy, x, z); return sample(F.lot, x, z) > .5 || (x > -112 && x < 190 && (Math.abs(h) < 5 || (Math.abs(h) < 16 && sample(F.lot, x, z) > -17 && z > -205 && h * this.south > 0))); }
-  floorAt(x, z, y) { let f = height(x, z), what = 'ground'; for (const s of this.solids) if (!s.gone && x > s.x0 - .12 && x < s.x1 + .12 && z > s.z0 - .12 && z < s.z1 + .12 && s.y1 <= y + .45 && s.y1 > f) { f = s.y1; what = 'wood'; } this.surface = what; return f; }
+  floorAt(x, z, y) { let f = height(x, z), what = 'ground'; for (const s of this.solids) { if (s.gone) continue; let X = x, Z = z; const f2 = s.f; if (f2) { const a = x - f2.x, b = z - f2.z; X = a * f2.c - b * f2.s; Z = a * f2.s + b * f2.c; } if (X > s.x0 - .12 && X < s.x1 + .12 && Z > s.z0 - .12 && Z < s.z1 + .12 && s.y1 <= y + .45 && s.y1 > f) { f = s.y1; what = 'wood'; } } this.surface = what; return f; }
   push(q) {
     const R = .24, y = q.y;
-    for (const s of this.solids) { if (s.off || s.gone || s.y1 <= y + .43 || s.y0 >= y + 1.6) continue; const cx = clamp(q.x, s.x0, s.x1), cz = clamp(q.z, s.z0, s.z1), dx = q.x - cx, dz = q.z - cz, d = Math.hypot(dx, dz); if (d >= R) continue; if (d > 1e-5) { q.x = cx + dx / d * R; q.z = cz + dz / d * R; } else { const e = [[q.x - s.x0, -1, 0], [s.x1 - q.x, 1, 0], [q.z - s.z0, 0, -1], [s.z1 - q.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; q.x += e[1] * (e[0] + R); q.z += e[2] * (e[0] + R); } }
+    for (const s of this.solids) { if (s.off || s.gone || s.y1 <= y + .43 || s.y0 >= y + 1.6) continue; if (s.f) { this.turned(q, s, R); continue; } const cx = clamp(q.x, s.x0, s.x1), cz = clamp(q.z, s.z0, s.z1), dx = q.x - cx, dz = q.z - cz, d = Math.hypot(dx, dz); if (d >= R) continue; if (d > 1e-5) { q.x = cx + dx / d * R; q.z = cz + dz / d * R; } else { const e = [[q.x - s.x0, -1, 0], [s.x1 - q.x, 1, 0], [q.z - s.z0, 0, -1], [s.z1 - q.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; q.x += e[1] * (e[0] + R); q.z += e[2] * (e[0] + R); } }
     const ring = (x, z, r) => { const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz), m = r + R; if (d < m && d > 1e-4) { q.x = x + dx / d * m; q.z = z + dz / d * m; } };
     for (const c of this.rounds) if (!c.gone && c.y1 > y + .43 && c.y0 < y + 1.6) ring(c.x, c.z, c.r); for (const t of this.forest.near(q.x, q.z)) ring(t.x, t.z, t.r * 1.05);
+  }
+  /** the same push for something standing at an angle, worked out in its own frame */
+  turned(q, s, R) {
+    const f = s.f, a = q.x - f.x, b = q.z - f.z; let x = a * f.c - b * f.s, z = a * f.s + b * f.c; const cx = clamp(x, s.x0, s.x1), cz = clamp(z, s.z0, s.z1), dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz); if (d >= R) return;
+    if (d > 1e-5) { x = cx + dx / d * R; z = cz + dz / d * R; } else { const e = [[x - s.x0, -1, 0], [s.x1 - x, 1, 0], [z - s.z0, 0, -1], [s.z1 - z, 0, 1]].sort((m, n) => m[0] - n[0])[0]; x += e[1] * (e[0] + R); z += e[2] * (e[0] + R); }
+    q.x = f.x + x * f.c + z * f.s; q.z = f.z - x * f.s + z * f.c;
   }
   update(dt) {
     const k = this.keys, on = this.on; let f = on ? (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) : 0, s = on ? (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) : 0; f += -this.stick[1]; s += this.stick[0];
