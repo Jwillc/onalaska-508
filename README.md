@@ -37,4 +37,6 @@ node serve.mjs
 
 Then open http://localhost:5408.
 
+Before pushing a change, run `node stamp.mjs` so visitors' browsers pick it up right away.
+
 It is drawn with [three.js](https://threejs.org). Every tree, texture and sound is made by the code when the page loads.
