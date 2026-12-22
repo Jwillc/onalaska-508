@@ -121,7 +121,7 @@ async function main() {
     { p: at(.95, 1.5, -.52), r: 1.6, ok: on(() => inV() && !P.seat), say: () => "Sit in the driver's seat", go: () => sitIn([.92, .86, -.52], 1, 0, [.2, .56, .0]) },
     { p: at(.95, 1.5, .52), r: 1.6, ok: on(() => inV() && !P.seat), say: () => 'Sit in the passenger seat', go: () => sitIn([.92, .86, .52], 1, 0, [.2, .56, .0]) },
     { p: at(-.55, 1.2, .25), r: 1.7, ok: on(() => inV() && !P.seat), say: () => (van.table.visible ? 'Put the table away' : 'Set up the table'), go: () => { table(!van.table.visible); snd.ok && snd.click(); } },
-    { p: at(-.03, 2.62, 0), r: 1.9, ok: on(() => inV() && !P.seat && P.pitch > .05), ...popIt }, { p: at(.5, 2.45, .95), r: 3.6, ok: on(() => !inV() && P.pitch > .05), ...popIt }, { p: at(.5, 2.45, -.95), r: 3.6, ok: on(() => !inV() && P.pitch > .05), ...popIt }, { p: at(-2.4, 2.65, 0), r: 3, ok: on(() => !inV() && P.pitch > .05), ...popIt },
+    { p: at(-.03, 2.62, 0), r: 1.9, ok: on(() => inV() && !P.seat && P.pitch > .05), ...popIt }, { p: at(.5, 2.45, .95), r: 6.5, ok: on(() => !inV() && P.pitch > -.02), ...popIt }, { p: at(.5, 2.45, -.95), r: 6.5, ok: on(() => !inV() && P.pitch > -.02), ...popIt }, { p: at(-2.4, 2.65, 0), r: 6.5, ok: on(() => !inV() && P.pitch > -.02), ...popIt },
     { p: at(.22, 1.75, .23), r: 1.7, ok: on(() => inV() && !P.seat && up()), say: () => 'Climb to the bunk', go: bunk },
     { p: at(-1.35, 2.42, 0), r: 2.2, ok: on(() => inV() && P.pitch > .05 && !(P.seat && P.seat.bunk)), say: () => (S.lamps > .5 ? 'Lights off' : 'Lights on'), go: () => { S.lampSet = S.lamps > .5 ? 0 : 1; snd.ok && snd.click(); } }); }
   function climb(to) { S.climb = { from: P.p.clone(), to, t: 0 }; P.seat = null; }
