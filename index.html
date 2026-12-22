@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="style.css?v=39a7bc74">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=80ec1579","./js/camp.js":"./js/camp.js?v=8890151e","./js/core.js":"./js/core.js?v=94684351","./js/house.js":"./js/house.js?v=7c7cb533","./js/land.js":"./js/land.js?v=261dc07f","./js/life.js":"./js/life.js?v=406a95fc","./js/markers.js":"./js/markers.js?v=275a4ab6","./js/minimap.js":"./js/minimap.js?v=d46a5583","./js/player.js":"./js/player.js?v=033a94bf","./js/post.js":"./js/post.js?v=dd9cf6cb","./js/props.js":"./js/props.js?v=7a7d19a4","./js/sky.js":"./js/sky.js?v=2ea68ec4","./js/terrain.js":"./js/terrain.js?v=44fbaf5a","./js/textures.js":"./js/textures.js?v=ed97e169","./js/trees.js":"./js/trees.js?v=35c8426a","./js/undergrowth.js":"./js/undergrowth.js?v=560126e7","./js/van.js":"./js/van.js?v=ed412ddd"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=47e3dbc4","./js/camp.js":"./js/camp.js?v=8890151e","./js/core.js":"./js/core.js?v=94684351","./js/house.js":"./js/house.js?v=7c7cb533","./js/james.js":"./js/james.js?v=7fc6e57b","./js/land.js":"./js/land.js?v=261dc07f","./js/life.js":"./js/life.js?v=406a95fc","./js/markers.js":"./js/markers.js?v=275a4ab6","./js/minimap.js":"./js/minimap.js?v=640c3ac3","./js/player.js":"./js/player.js?v=033a94bf","./js/post.js":"./js/post.js?v=dd9cf6cb","./js/props.js":"./js/props.js?v=7a7d19a4","./js/sky.js":"./js/sky.js?v=2ea68ec4","./js/terrain.js":"./js/terrain.js?v=44fbaf5a","./js/textures.js":"./js/textures.js?v=ed97e169","./js/trees.js":"./js/trees.js?v=35c8426a","./js/undergrowth.js":"./js/undergrowth.js?v=560126e7","./js/van.js":"./js/van.js?v=ed412ddd","./js/vanlife.js":"./js/vanlife.js?v=d1558d1e"}}</script>
 </head>
 <body class="loading">
 <canvas id="view" aria-label="The view from where you stand"></canvas>
@@ -41,7 +41,7 @@
 <section id="panel" aria-label="Map and settings">
   <div class="sheet">
     <div class="left"><canvas id="map" aria-label="Map of the lot, north at the top"></canvas><p>North is up. The red line is the lot, from county records. Contours are one metre apart. Trail routes are a guess; the listing does not map them. This is an unofficial model, not a survey.</p>
-      <h2>Jump to a view</h2><div class="row" id="spots"></div></div>
+      <h2>Hang out with James</h2><div class="row" id="hang"></div><h2>Jump to a view</h2><div class="row" id="spots"></div></div>
     <div class="right">
       <label for="time">Time of day <output id="timet"></output></label><input id="time" type="range" min="0" max="23.95" step="0.05">
       <div class="row"><button data-h="5.8">Misty morning</button><button data-h="13.2">Midday</button><button data-h="19.6">Golden hour</button><button data-h="21.3">Dusk</button><button data-h="23.6">Night</button></div>
@@ -52,6 +52,6 @@
     </div>
   </div>
 </section>
-<script type="module" src="js/main.js?v=23a7f435"></script>
+<script type="module" src="js/main.js?v=3f9b5d7f"></script>
 </body>
 </html>

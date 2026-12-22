@@ -15,14 +15,15 @@ function sheet() {   // drawn once, north up; the round window then slides and t
 export class MiniMap {
   /** points: { id, x, z, mark } where mark is one of the hovering markers, or nothing for the quieter places */
   constructor(canvas, points) { this.c = canvas; this.g = canvas.getContext('2d'); this.points = points; this.base = sheet(); this.on = true; this.range = 75; this.was = ''; }
-  draw(x, z, yaw, up, found, dt) {
+  draw(x, z, yaw, up, found, dt, who) {
     this.range = mix(this.range, clamp(75 + up * 2.4, 75, 320), 1 - Math.exp(-dt * 3));
-    const css = this.c.clientWidth; if (!this.on || !css) return; const key = [x.toFixed(1), z.toFixed(1), yaw.toFixed(3), this.range.toFixed(1), css, found.size, state.house, this.points.map((p) => (p.mark && p.mark.done ? 1 : 0)).join('')].join(); if (key === this.was) return; this.was = key;
+    const css = this.c.clientWidth; if (!this.on || !css) return; const key = [x.toFixed(1), z.toFixed(1), yaw.toFixed(3), this.range.toFixed(1), css, found.size, state.house, who ? who.x.toFixed(1) + who.z.toFixed(1) : '', this.points.map((p) => (p.mark && p.mark.done ? 1 : 0)).join('')].join(); if (key === this.was) return; this.was = key;
     const r = Math.min(devicePixelRatio || 1, LITE ? 2 : 2.5), n = Math.round(css * r); if (this.c.width !== n) this.c.width = this.c.height = n;
     const g = this.g, h = css / 2, R = h - 2, k = R / this.range, s = Math.sin(yaw), c = Math.cos(yaw), at = (a, b) => { const dx = (a - x) * k, dz = (b - z) * k; return [dx * c - dz * s, dx * s + dz * c]; };
     g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, css, css); g.save(); g.translate(h, h); g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip(); g.fillStyle = '#22382a'; g.fill();
     g.save(); g.rotate(yaw); g.scale(k / K, k / K); g.drawImage(this.base, -(x + HALF) * K, -(z + HALF) * K); if (state.house) { g.fillStyle = '#c05a45'; g.fillRect((119 - x) * K, (-80.5 - z) * K, 9 * K, 6 * K); } { g.save(); g.translate((VAN.x) * K + HALF * K - (x + HALF) * K, (VAN.z - z) * K); g.rotate(-VAN.turn); const e = Math.max(1, 1.5 * K / k * .6); g.fillStyle = '#e6e9ec'; g.strokeStyle = '#22281c'; g.lineWidth = .7 * K / k; g.fillRect(-3.4 * K * e / 1.5, -1.5 * K * e / 1.5, 6.8 * K * e / 1.5, 3 * K * e / 1.5); g.strokeRect(-3.4 * K * e / 1.5, -1.5 * K * e / 1.5, 6.8 * K * e / 1.5, 3 * K * e / 1.5); g.restore(); } g.restore();
     for (const p of this.points) if (!p.mark) { const [a, b] = at(p.x, p.z); if (Math.hypot(a, b) > R - 3) continue; const f = found.has(p.id); g.globalAlpha = f ? .95 : .6; g.beginPath(); g.arc(a, b, 2.6, 0, 7); g.lineWidth = 1.3; g.strokeStyle = '#f6ecd2'; g.stroke(); if (f) { g.fillStyle = '#f6ecd2'; g.fill(); } }
+    if (who) { const [a, b] = at(who.x, who.z); if (Math.hypot(a, b) < R - 3) { g.globalAlpha = 1; g.beginPath(); g.arc(a, b, 3.1, 0, 7); g.fillStyle = '#8fd0ff'; g.strokeStyle = '#14202a'; g.lineWidth = 1.3; g.fill(); g.stroke(); } }   // James
     g.globalAlpha = 1; for (const p of this.points) if (p.mark) {   // the marked places hold on to the rim until they have been reached
       let [a, b] = at(p.x, p.z); const l = Math.hypot(a, b), rim = R - 7, done = p.mark.done; if (l > rim) { if (done) continue; a *= rim / l; b *= rim / l; }
       g.beginPath(); g.moveTo(a, b + 5); g.lineTo(a - 5, b - 4); g.lineTo(a + 5, b - 4); g.closePath(); g.lineWidth = 1.4; g.lineJoin = 'round'; g.strokeStyle = done ? '#f0c65a' : '#22281c'; g.fillStyle = done ? 'rgba(20,30,22,.6)' : '#f0c65a'; g.fill(); g.stroke();

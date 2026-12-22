@@ -25,6 +25,7 @@ export class Sound {
   door(open) { this.hit(300, 4, .2, .3, { type: 'lowpass', buf: this.pink }); this.tone(open ? 240 : 330, .05, .5, .014, { type: 'sawtooth', to: [open ? 380 : 250, open ? 300 : 210], wet: .2, vib: 23 }); if (!open) this.hit(120, 1, .22, .9, { type: 'lowpass', buf: this.pink, t0: .5 }); }
   creak(g) { const f = 560 + this.r() * 90; this.tone(f, 0, .42, .016 * g, { type: 'sawtooth', to: [f * 1.32, f * 1.12], wet: .25, vib: 21, att: .05 }); this.tone(f * 2.02, .03, .3, .006 * g, { type: 'triangle', to: [f * 2.6, f * 2.2], wet: .25, vib: 21, att: .05 }); }
   gate() { this.tone(520, .05, .9, .02, { type: 'sawtooth', to: [610, 470, 560], wet: .3, vib: 17 }); this.hit(900, 6, .1, .3); this.hit(2100, 9, .25, .1, { t0: .02 }); this.hit(700, 5, .16, .25, { t0: 1.5 }); }
+  chop(g) { this.hit(170, 1.4, .16, 1.1 * g, { type: 'lowpass', buf: this.pink }); this.hit(1250, 3, .05, .5 * g); this.hit(640, 5, .10, .45 * g, { t0: .012 }); this.hit(420, 4, .12, .16 * g, { t0: .34 }); this.hit(520, 4, .10, .12 * g, { t0: .43 }); }   // axe into fir, and the halves landing
   click() { this.hit(2400, 3, .02, .22); }
   horn() { for (const f of [392, 494]) this.tone(f, 0, .55, .07, { type: 'sawtooth', wet: .45 }); }
   match() { this.hit(3500, .7, .5, .22, { f1: 900 }); this.hit(300, .6, 1.1, .4, { type: 'lowpass', buf: this.pink, t0: .15 }); }
