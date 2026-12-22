@@ -15,6 +15,7 @@ A 3D copy of a wooded 28 acre lot on State Route 508 near Onalaska, Washington, 
 | Open, push, use | E | The button that appears |
 | Map, views, time of day | M | Map button |
 | Drone | V, then Space up and C down | Map, then "Fly the drone"; the stick flies where you look |
+| Mini map | "Mini map" in the map screen | Same |
 | Markers for the swing set and stump | "Show markers" in the map screen | Same |
 | Add a tiny house | H | Tick box in the map screen |
 
