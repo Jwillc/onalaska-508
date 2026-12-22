@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>28 acres on State Route 508</title>
+<meta name="claude:search" content="A 3D recreation of a 28 acre wooded lot on State Route 508 near Onalaska, Washington, that you can walk through in first person or fly over with a drone. Built from the county lot lines, survey ground heights and the listing photos: planted Douglas-fir, trails, a cedar stump, a cattail marsh with two pools, a farm gate on the highway, and an optional tiny house.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Walk or fly over a 3D recreation of a 28 acre wooded lot near Onalaska, Washington. Works on phones.">
+<meta name="theme-color" content="#0d140f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="28 acres">
+<meta property="og:type" content="website"><meta property="og:title" content="28 acres, Onalaska"><meta property="og:description" content="Walk the lot in 3D: the gate, the firs, the marsh and the old swing set.">
+<meta property="og:url" content="https://jwillc.github.io/onalaska-508/"><meta property="og:image" content="https://jwillc.github.io/onalaska-508/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body class="loading">
+<canvas id="view" aria-label="The view from where you stand"></canvas>
+
+<main id="title">
+  <h1>28 acres, Onalaska</h1>
+  <p>The wooded lot on State Route 508, rebuilt at full size from its county lines, survey heights and listing photos.</p>
+  <div id="load" role="status"><i></i><span id="loadt">Reading the ground</span></div>
+  <button id="go">Walk the lot</button>
+  <p id="keys" class="mouse"><span><b>W A S D</b> walk</span> <span><b>Shift</b> run</span> <span><b>Mouse</b> look</span> <span><b>E</b> use</span> <span><b>V</b> drone</span> <span><b>M</b> map</span></p>
+  <p class="thumb">Left thumb walks, right thumb looks.</p>
+</main>
+
+<div id="hud">
+  <i id="dot"></i>
+  <p id="hint">Open the gate and follow the two-track. <span id="dragt"></span><span class="mouse">Press V to fly the drone, M for the map.</span><span class="tap">Tap Map to jump around or fly the drone.</span></p>
+  <p id="prompt"></p>
+  <section id="note" aria-live="polite"><h2 id="noteh"></h2><p id="notet"></p><p id="noten"></p></section>
+  <button id="menu">Map</button>
+  <div id="stick"><i></i></div><button id="use"></button><button id="lamp">Light</button>
+</div>
+
+<section id="panel" aria-label="Map and settings">
+  <div class="sheet">
+    <div class="left"><canvas id="map" aria-label="Map of the lot, north at the top"></canvas><p>North is up. The red line is the lot, from county records. Contours are one metre apart. Trail routes are a guess; the listing does not map them. This is an unofficial model, not a survey.</p>
+      <h2>Jump to a view</h2><div class="row" id="spots"></div></div>
+    <div class="right">
+      <label for="time">Time of day <output id="timet"></output></label><input id="time" type="range" min="0" max="23.95" step="0.05">
+      <div class="row"><button data-h="5.8">Misty morning</button><button data-h="13.2">Midday</button><button data-h="19.6">Golden hour</button><button data-h="21.3">Dusk</button><button data-h="23.6">Night</button></div>
+      <label class="chk"><input id="rain" type="checkbox"> Rain</label><label class="chk"><input id="clock" type="checkbox"> Let the clock run</label><label class="chk"><input id="line" type="checkbox"> Show the lot line</label><label class="chk"><input id="house" type="checkbox"> Add the tiny house</label>
+      <label for="vol">Sound</label><input id="vol" type="range" min="0" max="1" step="0.01">
+      <h2>Places <span id="count"></span></h2><ul id="finds"></ul>
+      <button id="fly">Fly the drone</button><button id="back">Back to walking</button>
+    </div>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
