@@ -23,6 +23,12 @@ button:hover{background:#fff8e4}
 #note{position:fixed;left:24px;bottom:24px;width:min(370px,calc(100vw - 48px));background:var(--pine);border-radius:8px;padding:16px 20px 14px;opacity:0;transform:translateY(12px);transition:.35s;pointer-events:none}
 #note.on{opacity:1;transform:none}#note h2{font-size:22px;line-height:1.2;color:var(--gold)}#note p{margin-top:6px}#noten{font-size:14px;opacity:.8}#noten:empty{display:none}
 #menu,#lamp{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top));background:rgba(13,20,15,.6);color:var(--cream)}#lamp{top:calc(68px + env(safe-area-inset-top))}
+.mark{position:fixed;left:0;top:0;white-space:nowrap;font-size:14px;line-height:1.2;padding:6px 11px;border-radius:6px;background:rgba(13,20,15,.66);color:var(--cream);opacity:0;pointer-events:none;will-change:transform}
+.mark.on{opacity:1}.mark b{color:var(--gold);margin-right:7px}
+.mark::after{content:"";position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:var(--gold);border-bottom:0}
+.mark[data-side=l]::after,.mark[data-side=r]::after{top:50%;margin:-8px 0 0;border:8px solid transparent}
+.mark[data-side=l]{margin-left:10px}.mark[data-side=l]::after{left:-11px;border-right-color:var(--gold);border-left:0}
+.mark[data-side=r]{margin-left:-10px}.mark[data-side=r]::after{left:auto;right:-11px;border-left-color:var(--gold);border-right:0}
 #stick,#use,#lamp{display:none}
 #panel{display:none;position:fixed;inset:0;background:rgba(9,15,11,.55);overflow:auto;touch-action:pan-y;padding:16px}
 .pause #panel{display:grid;place-items:center}

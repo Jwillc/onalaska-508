@@ -12,8 +12,8 @@
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=825139cb">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=80ec1579","./js/core.js":"./js/core.js?v=520c5ff9","./js/house.js":"./js/house.js?v=7c7cb533","./js/land.js":"./js/land.js?v=65d926b7","./js/life.js":"./js/life.js?v=0aad9c56","./js/player.js":"./js/player.js?v=0371add6","./js/post.js":"./js/post.js?v=dd9cf6cb","./js/props.js":"./js/props.js?v=fc9c26fb","./js/sky.js":"./js/sky.js?v=2ea68ec4","./js/terrain.js":"./js/terrain.js?v=44fbaf5a","./js/textures.js":"./js/textures.js?v=ed97e169","./js/trees.js":"./js/trees.js?v=957832d2","./js/undergrowth.js":"./js/undergrowth.js?v=71697330"}}</script>
+<link rel="stylesheet" href="style.css?v=d0dc7d8d">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=80ec1579","./js/core.js":"./js/core.js?v=520c5ff9","./js/house.js":"./js/house.js?v=7c7cb533","./js/land.js":"./js/land.js?v=65d926b7","./js/life.js":"./js/life.js?v=0aad9c56","./js/markers.js":"./js/markers.js?v=e16ee212","./js/player.js":"./js/player.js?v=0371add6","./js/post.js":"./js/post.js?v=dd9cf6cb","./js/props.js":"./js/props.js?v=fc9c26fb","./js/sky.js":"./js/sky.js?v=2ea68ec4","./js/terrain.js":"./js/terrain.js?v=44fbaf5a","./js/textures.js":"./js/textures.js?v=ed97e169","./js/trees.js":"./js/trees.js?v=957832d2","./js/undergrowth.js":"./js/undergrowth.js?v=71697330"}}</script>
 </head>
 <body class="loading">
 <canvas id="view" aria-label="The view from where you stand"></canvas>
@@ -28,6 +28,7 @@
 </main>
 
 <div id="hud">
+  <div id="marks" aria-hidden="true"></div>
   <i id="dot"></i>
   <p id="hint">Open the gate and follow the two-track. <span id="dragt"></span><span class="mouse">Press V to fly the drone, M for the map.</span><span class="tap">Tap Map to jump around or fly the drone.</span></p>
   <p id="prompt"></p>
@@ -43,13 +44,13 @@
     <div class="right">
       <label for="time">Time of day <output id="timet"></output></label><input id="time" type="range" min="0" max="23.95" step="0.05">
       <div class="row"><button data-h="5.8">Misty morning</button><button data-h="13.2">Midday</button><button data-h="19.6">Golden hour</button><button data-h="21.3">Dusk</button><button data-h="23.6">Night</button></div>
-      <label class="chk"><input id="rain" type="checkbox"> Rain</label><label class="chk"><input id="clock" type="checkbox"> Let the clock run</label><label class="chk"><input id="line" type="checkbox"> Show the lot line</label><label class="chk"><input id="house" type="checkbox"> Add the tiny house</label>
+      <label class="chk"><input id="rain" type="checkbox"> Rain</label><label class="chk"><input id="clock" type="checkbox"> Let the clock run</label><label class="chk"><input id="mk" type="checkbox"> Show markers</label><label class="chk"><input id="line" type="checkbox"> Show the lot line</label><label class="chk"><input id="house" type="checkbox"> Add the tiny house</label>
       <label for="vol">Sound</label><input id="vol" type="range" min="0" max="1" step="0.01">
       <h2>Places <span id="count"></span></h2><ul id="finds"></ul>
       <button id="fly">Fly the drone</button><button id="back">Back to walking</button>
     </div>
   </div>
 </section>
-<script type="module" src="js/main.js?v=7e7291af"></script>
+<script type="module" src="js/main.js?v=6b905688"></script>
 </body>
 </html>
