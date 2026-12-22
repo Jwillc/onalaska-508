@@ -1,11 +1,11 @@
-// The camper van: a silver 2027 Freedom Elite 17D (the Coleman 17D is the same van), built from its published floor plan, sizes and photos.
+// The camper van: a silver 2027 Freedom Elite 17D Pop-Top (the Coleman 17D is the same van), built from its published floor plan, sizes and photos.
 // Inside the van's own frame +x is the nose, +z the passenger side and y is height above the ground.
 import * as THREE from 'three';
 import { U, v3, rng, patch, Builder, mix, clamp, smooth } from './core.js';
 import { TEX } from './textures.js';
 import { VAN, height } from './land.js';
 
-const R = Math.PI, FL = .56, CAB = .68, CEIL = 2.44, FX = 1.78, RX = -1.67, WY = .36;   // floor, cab floor, ceiling, axles
+const R = Math.PI, FL = .56, CAB = .68, CEIL = 2.44, FX = 1.78, RX = -1.67, WY = .36, HX = -2.40, HY = 2.625, OP = [-.46, .40, .44], LID = 3.04, TL = 2.98, OPEN = .275;   // floor, cab floor, ceiling, axles
 const V = {};
 function materials() {
   const phys = (t, o, p = {}) => patch(new THREE.MeshStandardMaterial({ map: TEX[t]?.map, normalMap: TEX[t]?.normalMap, vertexColors: true, ...o }), p), IN = 'gAmb=1.3; gSun=1.; diffuseColor.rgb*=vec3(1.0,.985,.95);', ALONG = `vec2 gq=vec2(dot(vWPos.xz,vec2(${Math.cos(VAN.turn).toFixed(4)},${(-Math.sin(VAN.turn)).toFixed(4)})),dot(vWPos.xz,vec2(${Math.sin(VAN.turn).toFixed(4)},${Math.cos(VAN.turn).toFixed(4)})));`, two = { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide };
@@ -65,16 +65,17 @@ export function buildVan(scene, solids) {
   const inWin = (x, y, sd, m) => WIN.some((w) => w[4] === sd && x > w[0] + m && x < w[1] - m && y > w[2] + m && y < w[3] - m);
   const inDoor = (x, v, sd) => sd > 0 && x > DOOR[0][0] && x < DOOR[0][1] && v > DOOR[1][0] && v < DOOR[1][1], cabWin = (x, v, m) => x > .74 - m && x < 1.60 + m && v > .525 - m * .3 && v < .775 + m * .28, shield = (x, v, m) => x > 1.20 - m && x < 1.76 + m && v > .885 - m * .3;
   const arch = (x, y, q) => Math.hypot(x - FX, y - WY) < q || Math.hypot(x - RX, y - WY) < q;
+  const hatch = (x, v, sd) => v > .9 && x > OP[0] - .05 && x < OP[1] + .05 && Math.abs(body(x, v, sd)[2]) < OP[2] + .07;
   for (const sd of [-1, 1]) {
     skin(XS, VS, (x, v) => body(x, v, sd), (x, v, [, y]) => {
-      if (arch(x, y, .45) || inWin(x, y, sd, .02)) return null; const b = inDoor(x, v, sd) ? dO : o;
+      if (arch(x, y, .45) || inWin(x, y, sd, .02) || hatch(x, v, sd)) return null; const b = inDoor(x, v, sd) ? dO : o;
       if (cabWin(x, v, 0) || shield(x, v, 0)) return [b, V.clear]; if (cabWin(x, v, .055) || shield(x, v, .05)) return [b, V.gloss];
       if (x > 1.96 && v < .85 && v > .27 + (2.30 - x) / .34 * .42) return [b, V.lens]; if (y < .84 && (x > 2.1 || x < -2.04)) return [b, V.trim]; if (y > .60 && y < .80 && x > -1.18 && x < 1.32) return [b, V.trim]; if (y < .46) return [b, V.trim];
       return [b, V.paint];
     }, sd > 0);
     // the inner face
     skin(XS.filter((x) => x < 1.95), VS, (x, v) => body(x, v, sd, .07), (x, v, [, y]) => {
-      if (inWin(x, y, sd, .02) || cabWin(x, v, .01) || shield(x, v, .01) || (x > 1.76 && v > .8)) return null; if (inDoor(x, v, sd)) return [dI, y < 1.40 ? V.dark : V.shell];
+      if (hatch(x, v, sd) || inWin(x, y, sd, .02) || cabWin(x, v, .01) || shield(x, v, .01) || (x > 1.76 && v > .8)) return null; if (inDoor(x, v, sd)) return [dI, y < 1.40 ? V.dark : V.shell];
       if (x > .55) return [n, v < .5 ? V.dark : V.shell]; return [n, v > .9 ? V.dark : V.wall];
     }, sd < 0);
   }
@@ -112,16 +113,22 @@ export function buildVan(scene, solids) {
   dO.at(.44, 1.12, 1.026).geo(V.gloss, cush(.07, .22, .035, .5)).pop();
   for (const [x, y, w, sd] of [[-2.24, 1.10, .055, -1], [-2.40, 1.11, .035, -1], [-2.22, .92, .035, -1], [-2.36, 1.08, .04, 1]]) o.at(x, y, sd * 1.012, 0, sd * R / 2).cyl(V.gloss, 0, 0, 0, .022, w, w * .95, 1, 18).pop(); o.box(V.gloss, -2.42, .90, 1.0, -2.28, .97, 1.022); o.at(.1, 1.18, -1.015, 0, -R / 2).cyl(V.gloss, 0, 0, 0, .012, .03, .03, 1, 14).pop();
   for (const sd of [-1, 1]) { const d = decal(['FREEDOM', 'ELITE'], .60, .17); d.position.set(-1.72, 1.20, sd * 1.026); d.rotation.y = sd > 0 ? 0 : R; g.add(d); }
-  // ---- roof: fan, skylight, marker lamps
-  o.box(V.white, -.36, 2.585, -.21, .06, 2.68, .21); o.at(-.15, 2.695, 0).geo(V.white, cush(.46, .06, .46, .25)).pop(); o.box(V.white, -2.12, 2.585, -.21, -1.70, 2.625, .21); o.at(-1.91, 2.635, 0).geo(V.lens, cush(.44, .05, .44, .25)).pop(); for (const z of [-.72, -.24, 0, .24, .72]) o.at(.74, 2.545 - Math.abs(z) * .025, z).geo(V.lens, cush(.10, .04, .06, .5), [1, .72, .4]).pop(); o.rod(V.trim, [.98, 2.42, .3], [.78, 2.70, .3], .006, .003, 1, 5);
+  // ---- roof: the fairing over the cab that the pop top shuts against, with its marker lamps
+  { const PK = .66, up = (x, v) => .25 * smooth(1.17, PK, x) * smooth(.872, .925, v), VF = [...seg(.87, .93, 8), ...seg(.93, 1, 7), 1], top = (x, v, sd) => { const p = body(x, v, sd); p[1] += up(x, v) + .002; return p; };
+    for (const sd of [-1, 1]) { skin([...seg(PK, 1.18, 14), 1.18], VF, (x, v) => top(x, v, sd), () => [o, V.paint], sd > 0); skin([...seg(0, 1, 4), 1], VF, (t, v) => { const a = body(PK, v, sd), b = top(PK, v, sd); return [PK, mix(a[1] - .01, b[1], t), b[2]]; }, () => [o, V.paint], sd < 0); }
+    for (const [v, sd] of [[.925, 1], [.96, 1], [1, 1], [.96, -1], [.925, -1]]) { const p = top(.75, v, sd); o.at(p[0], p[1] + .012, p[2]).geo(V.lens, cush(.10, .04, .06, .5), [1, .72, .4]).pop(); } o.rod(V.trim, [1.02, 2.50, .3], [.86, 2.78, .3], .006, .003, 1, 5);
+    const rim = rrect(HX - .03, -.77, .60, .77, .06); rim.holes.push(rrect(HX + .03, -.70, .52, .70, .05, new THREE.Path())); o.at(0, 2.565, 0, 0, -R / 2).geo(V.trim, slab(rim, .055)).pop(); }
   // ---- fold-out step at the sliding door
   o.box(V.trim, -.42, .255, 1.0, .36, .29, 1.34, 1.3); for (const x of [-.36, .30]) { o.rod(V.trim, [x, .27, 1.02], [x, .42, .92], .012, .012, 1, 6); o.rod(V.trim, [x, .27, 1.30], [x, -.12, 1.30], .012, .012, 1, 6); }
 
   // ================= inside =================
   n.box(V.vinyl, -2.56, FL - .05, -.95, .52, FL, .95); n.box(V.dark, .50, FL - .05, -.95, 1.95, CAB, .95, 1.3); n.box(V.vinyl, .485, CAB - .03, -.60, .74, CAB + .004, .62, .8); o.box(V.trim, -.70, FL - .10, .90, .55, FL - .001, 1.0, 1.3);
-  // ceiling: dark backing, wood slats, two strips of light, the fan and the skylight
-  { const S0 = -2.55, S1 = .50, N = 13, W = .80; n.box(V.dark, S0, CEIL + .008, -W - .04, S1, CEIL + .02, W + .04, .5); for (let i = 0; i < N; i++) { const z0 = mix(-W, W, i / N) + .008, z1 = mix(-W, W, (i + 1) / N) - .008, cut = Math.abs((z0 + z1) / 2) < .2; for (const [a, b] of cut ? [[S0, -2.12], [-1.70, -.37], [.07, S1]] : [[S0, S1]]) n.box(V.slat, a, CEIL - .008, z0, b, CEIL + .008, z1, .84 + r() * .32); }
-    for (const [x, m] of [[-.15, 0], [-1.91, 1]]) { const f = rrect(-.24, -.24, .24, .24, .05); f.holes.push(rrect(-.17, -.17, .17, .17, .04, new THREE.Path())); n.at(x, CEIL + .008, 0, 0, R / 2).geo(V.white, slab(f, .034)).pop(); if (m) n.box(V.led, x - .17, CEIL + .0, -.17, x + .17, CEIL + .006, .17); else { n.cyl(V.dark, x, CEIL + .004, 0, CEIL + .03, .17, .17, .4, 24); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; n.at(x, CEIL - .004, 0, a).box(V.white, .03, -.004, -.018, .155, .004, .018, .7).pop(); } n.cyl(V.white, x, CEIL - .015, 0, CEIL + .01, .035, .035, 1, 14); } } }
+  // ceiling: dark backing, wood slats and the hatch up to the bunk
+  { const S0 = -2.55, S1 = .50, N = 13, W = .80, back = (a, b, c0, c1) => n.box(V.dark, a, CEIL + .008, c0, b, CEIL + .02, c1, .5); back(S0, OP[0] - .02, -W - .04, W + .04); back(OP[1] + .02, S1, -W - .04, W + .04); back(OP[0] - .02, OP[1] + .02, -W - .04, -OP[2] - .02); back(OP[0] - .02, OP[1] + .02, OP[2] + .02, W + .04);
+    for (let i = 0; i < N; i++) { const z0 = mix(-W, W, i / N) + .008, z1 = mix(-W, W, (i + 1) / N) - .008, zm = Math.abs((z0 + z1) / 2) < OP[2] + .02; for (const [a, b] of zm ? [[S0, OP[0] - .02], [OP[1] + .02, S1]] : [[S0, S1]]) n.box(V.slat, a, CEIL - .008, z0, b, CEIL + .008, z1, .84 + r() * .32); }
+    const xm = (OP[0] + OP[1]) / 2, w = (OP[1] - OP[0]) / 2, ring = (e, h, m, y, t) => { const f = rrect(-w - e, -OP[2] - e, w + e, OP[2] + e, .07); f.holes.push(rrect(-w, -OP[2], w, OP[2], .06, new THREE.Path())); n.at(xm, y, 0, 0, -R / 2).geo(m, slab(f, h), t).pop(); }; ring(.08, .014, V.white, CEIL - .022, 1); ring(.03, .17, V.white, CEIL - .01, .95); ring(.13, .014, V.dark, 2.610, .7);
+    // the bunk: a deck over the ceiling and its mattress, under the pop top
+    n.box(V.dark, HX + .06, 2.602, -.66, OP[0] - .02, 2.622, .66, .8); n.at((HX + OP[0]) / 2 + .03, 2.658, 0).geo(V.tweed, cush(OP[0] - HX - .14, .07, 1.22, .12)).pop(); n.at(HX + .42, 2.70, .02).geo(V.white, cush(.30, .035, .50, .5)).pop(); }
   // bed across the back: 47 by 75 inches, on a wood box with a netted opening
   const bx = -1.36, by = 1.42; { const face = new THREE.Shape(); face.moveTo(-.945, FL); face.lineTo(-.23, FL); face.lineTo(-.23, 1.10); face.quadraticCurveTo(-.23, 1.17, -.16, 1.17); face.lineTo(.16, 1.17); face.quadraticCurveTo(.23, 1.17, .23, 1.10); face.lineTo(.23, FL); face.lineTo(.945, FL); face.lineTo(.945, by + .06); face.lineTo(.42, by + .06); face.quadraticCurveTo(.36, by + .06, .33, by + .02); face.quadraticCurveTo(.30, by, .24, by); face.lineTo(-.24, by); face.quadraticCurveTo(-.30, by, -.33, by + .02); face.quadraticCurveTo(-.36, by + .06, -.42, by + .06); face.lineTo(-.945, by + .06); face.closePath(); n.at(bx - .02, 0, 0, R / 2).geo(V.oak, slab(face, .02), 1).pop();
     n.box(V.oak, -2.55, by - .06, -.94, bx - .02, by - .035, .94, .8); n.at(-1.97, by + .055, 0).geo(V.tweed, cush(1.17, .15, 1.87, .12)).pop(); for (const sd of [-1, 1]) n.at(-1.98, by + .20, sd * .875, 0, sd * .06).geo(V.tweed, cush(1.14, .17, .10, .3), .92).pop();
@@ -152,7 +159,7 @@ export function buildVan(scene, solids) {
     for (const [a, b, c0, c1] of h) { const m = mix(c0, c1, .58), w = b - a, H = m - c0; for (let k = -4; k < 14; k++) for (const q of [0, 1]) { const u0 = k / 10 * w, tp = (t) => (q ? b - (u0 + t * H * 1.4) : a + u0 + t * H * 1.4); let t0 = 0, t1 = 1; const lo = -u0 / (H * 1.4), hi = (w - u0) / (H * 1.4); t0 = Math.max(0, lo); t1 = Math.min(1, hi); if (t1 - t0 < .04) continue; n.rod(V.net, [tp(t0), c0 + t0 * H, zf - .012], [tp(t1), c0 + t1 * H, zf - .012], .0026, .0026, 1, 3); } n.rod(V.net, [a, m, zf - .012], [b, m, zf - .012], .005, .005, 1, 5); }
     n.at(-.85, y0 + .10, -.76).geo(V.navy, cush(.34, .15, .22, .3)).pop(); n.at(-.32, y0 + .09, -.76).geo(V.tweed, cush(.30, .13, .22, .3), 1.2).pop(); for (let i = 0; i < 4; i++) n.cyl(V.white, .08 + i * .085, y0 + .02, -.76, y0 + .15 + (i % 2) * .03, .034, .034, [[.75, .3, .2], [.9, .8, .5], [.35, .5, .4], [.8, .8, .78]][i], 12); for (const x of [-.75, .05]) n.at(x, y0 - .004, -.72).cyl(V.led, 0, 0, 0, .004, .03, .03, 1, 16).pop(); }
   // strips of light
-  for (const z of [-.36, .36]) n.box(V.led, -1.62, CEIL - .014, z - .011, .42, CEIL - .007, z + .011);
+  for (const z of [-.36, .36]) n.box(V.led, -2.40, CEIL - .014, z - .011, OP[0] - .10, CEIL - .007, z + .011);
   // ---- cab: seats, dash, wheel, shelf
   n.box(V.shell, .50, 2.12, -.90, .60, 2.50, .90, .28); n.box(V.shell, .60, 2.22, -.80, .98, 2.25, .80, .95); for (const sd of [-1, 1]) { n.box(V.dark, .50, FL, sd > 0 ? .86 : -.96, .62, 2.2, sd > 0 ? .96 : -.86);
     const z = sd * .52, sx = .98; n.box(V.dark, sx - .24, CAB, z - .20, sx + .22, CAB + .24, z + .20, .7); n.at(sx, CAB + .36, z, 0, 0, .05).geo(V.black, cush(.52, .20, .52, .25), 1.1).pop(); n.at(sx - .29, CAB + .79, z, 0, 0, .13).geo(V.black, cush(.17, .72, .50, .3), 1).pop(); n.at(sx - .37, CAB + 1.27, z, 0, 0, .1).geo(V.black, cush(.13, .22, .30, .5), 1.1).pop(); for (const k of [-.05, .05]) n.rod(V.steel, [sx - .35, CAB + 1.08, z + k], [sx - .365, CAB + 1.2, z + k], .007); n.at(sx - .06, CAB + .62, z - sd * .29).geo(V.black, cush(.34, .07, .07, .4), 1.2).pop(); solid(sx - .40, CAB, z - .26, sx + .26, CAB + 1.35, z + .26); }
@@ -172,12 +179,29 @@ export function buildVan(scene, solids) {
   // ---- the table that lifts out
   const table = new THREE.Group(); { const b = new Builder(); b.at(-.62, FL + .69, .20, 0, -R / 2).geo(V.top, slab(rrect(-.36, -.24, .36, .24, .05), .025)).pop(); b.cyl(V.steel, -.62, FL, .20, FL + .69, .028, .028, 1, 16); b.cyl(V.steel, -.62, FL, .20, FL + .02, .10, .09, 1, 20); b.cyl(V.white, -.78, FL + .715, .12, FL + .80, .038, .04, [.35, .45, .62], 16); b.box(V.navy, -.60, FL + .715, .10, -.44, FL + .735, .32); b.build(table); table.visible = false; g.add(table); }
 
+  // ---- the pop top: a hollow lid hinged at the tail, its sunroof, the tent that unfolds under it, the stays and the ladder
+  const top = new THREE.Group(), pop = new THREE.Group(), ladder = new THREE.Group(); top.position.set(HX, HY, 0); g.add(top, pop, ladder);
+  { const b = new Builder(), sx = [2.24, 2.84, .30], hole = (f, e = 0) => { f.holes.push(rrect(sx[0] - e, -sx[2] - e, sx[1] + e, sx[2] + e, .06, new THREE.Path())); return f; }, lay = (m, f, y, t, k = 1) => b.at(0, y, 0, 0, -R / 2).geo(m, slab(f, t), k).pop(), ring = (h, w) => { const f = rrect(-.02, -h, LID, h, .07); f.holes.push(rrect(-.02 + w, -h + w, LID - w, h - w, .05, new THREE.Path())); return f; };
+    lay(V.trim, ring(.785, .04), -.012, .014); lay(V.paint, ring(.80, .07), .002, .055); lay(V.paint, ring(.765, .04), .057, .05); lay(V.paint, hole(rrect(-.005, -.765, LID - .015, .765, .06)), .107, .022); lay(V.shell, hole(rrect(.03, -.73, LID - .05, .73, .04)), .088, .018, .62);
+    const fr = (e, y, t, m) => { const f = rrect(sx[0] - e, -sx[2] - e, sx[1] + e, sx[2] + e, .08); lay(m, hole(f, -.035), y, t); }; fr(.055, .072, .02, V.white); fr(.02, .085, .05, V.white); fr(.05, .128, .022, V.white); b.at((sx[0] + sx[1]) / 2, .15, 0).geo(V.clear, cush(.62, .09, .62, .3)).pop(); for (const z of [-1, 1]) b.rod(V.steel, [sx[0] + .06, .10, z * (sx[2] - .06)], [sx[1] - .12, .135, z * (sx[2] - .06)], .007, .007, 1, 6); b.box(V.dark, sx[0] - .05, .066, -.09, sx[0] - .02, .074, .09, 1.6);
+    b.build(top); }
+  { const C = document.createElement('canvas'); C.width = 1024; C.height = 512; const q = C.getContext('2d'); q.fillStyle = '#a9adb0'; q.fillRect(0, 0, 1024, 512); for (let i = 0; i < 5000; i++) { q.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '40,44,50'},.05)`; q.fillRect(r() * 1024, r() * 512, 1 + r() * 3, 1 + r() * 3); }
+    const win = (path) => { q.beginPath(); path(); q.lineWidth = 16; q.strokeStyle = '#7d8286'; q.stroke(); q.save(); q.clip(); q.clearRect(0, 0, 1024, 512); q.fillStyle = 'rgba(46,50,54,.5)'; q.fillRect(0, 0, 1024, 512); q.restore(); q.lineWidth = 3; q.strokeStyle = '#33383c'; q.stroke(); };
+    win(() => q.roundRect(250, 110, 170, 300, [70, 50, 24, 24])); win(() => { q.moveTo(652, 430); q.lineTo(652, 230); q.bezierCurveTo(652, 20, 884, 20, 884, 230); q.lineTo(884, 430); q.closePath(); }); q.fillStyle = '#7d8286'; for (const x of [0, 506, 518, 1018]) q.fillRect(x, 0, 6, 512); q.fillRect(0, 500, 1024, 12); q.fillRect(0, 0, 1024, 8);
+    const t = new THREE.CanvasTexture(C); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; V.tent = patch(new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffc890, emissiveIntensity: 0, transparent: true, roughness: .95, envMapIntensity: .6, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, forceSinglePass: true }), { tag: 'tent' }); }
+  const on = (l, a, y = 0) => [HX + l * Math.cos(a) - y * Math.sin(a), HY + l * Math.sin(a) + y * Math.cos(a)], NU = 16, NT = 8, FB = .47;
+  const panel = (f, u0) => { const e = new THREE.PlaneGeometry(1, 1, NU, NT), p = e.attributes.position, uv = e.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * .5); const m = new THREE.Mesh(e, V.tent); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; pop.add(m); return (a) => { for (let j = 0; j <= NT; j++) for (let i = 0; i <= NU; i++) p.setXYZ(j * (NU + 1) + i, ...f(i / NU, 1 - j / NT, a)); p.needsUpdate = true; e.computeVertexNormals(); }; };
+  const sag = (t) => Math.sin(Math.PI * t), cloth = [...[-1, 1].map((sd) => panel((u, t, a) => { const q = on(u * TL, a); return [mix(mix(HX, FB, u), q[0], t), mix(HY - .02, q[1], t), sd * (.70 - .06 * sag(t) * u)]; }, 0)), panel((u, t, a) => { const q = on(TL, a); return [mix(FB, q[0], t) - .035 * sag(t) * sag(u), mix(HY - .02, q[1], t), mix(-.70, .70, u) * (1 - .085 * sag(t))]; }, .5)];
+  const bars = [-1, 1].flatMap((sd) => [[-1.75, 2.80, sd * .742], [.10, 1.30, sd * .756]].map(([x, l, z]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, 8), V.alloy); m.castShadow = true; pop.add(m); const A = v3(), B = v3(), up = v3(0, 1, 0); return (a) => { const q = on(l, a); A.set(x, HY - .01, z); B.set(q[0], q[1], z); m.position.copy(A).add(B).multiplyScalar(.5); B.sub(A); m.scale.y = B.length(); m.quaternion.setFromUnitVectors(up, B.normalize()); }; }));
+  { const b = new Builder(), p = (t, z) => [mix(.10, .33, t), mix(FL, 2.72, t), z]; for (const z of [.08, .38]) { b.rod(V.steel, p(0, z), p(.5, z), .018, .018, 1, 8); b.rod(V.steel, p(.5, z), p(1, z), .013, .013, 1, 8); } for (let i = 1; i < 8; i++) b.rod(V.steel, p(i / 8, .08), p(i / 8, .38), .013, .013, 1, 8); b.build(ladder); }
+  const raise = (k) => { const a = OPEN * smooth(0, 1, k); top.rotation.z = a; pop.visible = k > .02; ladder.visible = k > .97; if (pop.visible) for (const f of [...cloth, ...bars]) f(a); }; raise(0);
+
   // ---- what stops a walker
   solid(-2.62, .2, -.95, .55, FL, .97); solid(.52, .2, -.95, 1.5, CAB, .97); solid(-.42, .1, .95, .36, .29, 1.34); solid(-2.62, .3, -1.05, 2.4, 2.6, -.93); solid(-2.62, .3, .93, -.70, 2.6, 1.05); solid(.55, .3, .93, 2.4, 2.6, 1.05); solid(1.9, .2, -1.0, 2.66, 1.4, 1.0); solid(-2.72, .2, -1.0, -2.56, .62, 1.0); solid(-2.55, FL, -.95, bx, by + .13, .95);
   for (const sd of [-1, 1]) solid(1.48, 1.3, sd > 0 ? 1.05 : -1.32, 1.68, 1.8, sd > 0 ? 1.32 : -1.05);
   const doorSolid = solid(-.70, .3, .93, .55, 2.4, 1.05), backSolid = solid(-2.68, .6, -.9, -2.56, 2.5, .9), tableSolid = solid(-.97, FL, -.02, -.27, FL + .72, .44); tableSolid.off = true;
-  return { g, inner, slide, backs, table, own, doorSolid, backSolid, tableSolid, world, local, Y, FL, CAB, led: V.led, screen: V.screen, slideTo: 1, slideA: 1, backTo: 0, backA: 0,
+  return { g, inner, slide, backs, table, own, doorSolid, backSolid, tableSolid, world, local, Y, FL, CAB, led: V.led, screen: V.screen, tent: V.tent, raise, popTo: 0, popA: 0, slideTo: 1, slideA: 1, backTo: 0, backA: 0,
     dir: (x, z) => Math.atan2(-(x * c + z * s), -(-x * s + z * c)), box: new THREE.Vector4(VAN.x, VAN.z, c, s),
-    inside(p) { const [x, z] = local(p.x, p.z); return x > -2.6 && x < 2 && Math.abs(z) < .98 && p.y > Y + .4 && p.y < Y + 2; },
-    move(dt) { this.slideA += clamp(this.slideTo - this.slideA, -dt * .75, dt * .75); this.backA += clamp(this.backTo - this.backA, -dt * .9, dt * .9); const a = this.slideA; slide.position.set(-1.27 * smooth(.12, 1, a), 0, .085 * smooth(0, .2, a)); this.doorSolid.off = a > .7; const e = smooth(0, 1, this.backA) * 1.72; backs[0].rotation.y = -e; backs[1].rotation.y = e; return a !== this.slideTo || this.backA !== this.backTo; } };
+    inside(p) { const [x, z] = local(p.x, p.z); return x > -2.6 && x < 2 && Math.abs(z) < .98 && p.y > Y + .4 && p.y < Y + 2.4; },
+    move(dt) { if (this.popA !== this.popTo) { this.popA += clamp(this.popTo - this.popA, -dt * .4, dt * .4); raise(this.popA); } this.slideA += clamp(this.slideTo - this.slideA, -dt * .75, dt * .75); this.backA += clamp(this.backTo - this.backA, -dt * .9, dt * .9); const a = this.slideA; slide.position.set(-1.27 * smooth(.12, 1, a), 0, .085 * smooth(0, .2, a)); this.doorSolid.off = a > .7; const e = smooth(0, 1, this.backA) * 1.72; backs[0].rotation.y = -e; backs[1].rotation.y = e; return a !== this.slideTo || this.backA !== this.backTo || this.popA !== this.popTo; } };
 }

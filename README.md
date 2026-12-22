@@ -18,7 +18,7 @@ A 3D copy of a wooded 28 acre lot on State Route 508 near Onalaska, Washington, 
 | Mini map | "Mini map" in the map screen | Same |
 | Markers for the swing set and stump | "Show markers" in the map screen | Same |
 | Add a tiny house | H | Tick box in the map screen |
-| Park the camper van | N | Tick box in the map screen |
+| Pop the camper van's top | N, or look up at the roof and press E | Look up at the roof and tap, or tick the box in the map screen |
 
 Phones get a lighter version automatically. Add `?full` to the address for the full one, or `?lite` for the light one.
 

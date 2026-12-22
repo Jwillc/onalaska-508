@@ -4,7 +4,7 @@ import { LITE, rough, LAND, U, v3, clamp, mix, smooth, noise2, fbm2, patch } fro
 import { TEX } from './textures.js';
 import { NEAR, FAR } from './terrain.js';
 
-export const VAN = { x: 50.2, z: -38.5, turn: .947 };   // where the optional camper van parks: across the two-track from the swing set, nose toward the highway
+export const VAN = { x: 50.2, z: -38.5, turn: .947 };   // where James's camper van is parked: across the two-track from the swing set, nose toward the highway
 export const HOUSE = { x: 122, z: -78 };          // where the optional tiny house goes: the flat ground near the gate
 export const VIEW = .16;
 const N = LAND * 4 + 1, STEP = .5;                // half-metre field grid
@@ -123,7 +123,7 @@ export function survey() {
 }
 export function settle() { for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) F.y[j * N + k] = height(k * STEP - LAND, j * STEP - LAND); }
 /** how open the ground is, counting the house clearing only while the house is there */
-export const state = { house: 0, van: 0 };
+export const state = { house: 0, van: 1 };
 /** a tree that makes way for the house or the van while that is there */
 export const cut = (t) => (state.house && t.lot) || (state.van && t.van);
 export const clearing = (x, z) => Math.max(sample(F.clear, x, z), state.house ? sample(F.open, x, z) : 0, state.van ? sample(F.pad, x, z) : 0);
